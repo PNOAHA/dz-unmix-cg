@@ -16,6 +16,10 @@ Outputs PDF + PNG + SVG via save_three_formats(), plus an EPS for MG.
 
 History:
   - v1 (2026-05-11): first cut for QN2025106 MG submission.
+  - v2 (2026-08-07): C&G R1 revision (稿件新 Fig. 6, R3-1/X3): 新增三个物源区
+    图层(S1 大兴安岭弧带/S2 CAOB 基底/S3 NCC 北缘基底, 用与 Fig.8/9 一致的
+    端元三色 #D55E00/#0072B2/#009E73)+S1/S2/S3 色标徽章; 新增古太平洋海沟
+    (inferred, thrust barbs); 图例撤 land/ocean 行换 "Source areas" 段。
 """
 from __future__ import annotations
 
@@ -87,6 +91,39 @@ BASINS_WIDE_RIFT = {
     ],
 }
 
+# ── 3b. Source areas (endmembers) — v2, R1 revision ─────────────────────────
+# 颜色与稿件 Fig. 8/9 的端元三色一致, 跨图同一性: S1 vermilion / S2 blue / S3 green
+SOURCE_AREA_COLORS = {"S1": "#D55E00", "S2": "#0072B2", "S3": "#009E73"}
+SOURCE_AREAS = {
+    # S1 — Greater Khingan Mesozoic arc belt (NNE 走向, Hailar 与 Songliao 之间)
+    "S1": [
+        (117.8, 42.8), (118.8, 42.7), (120.0, 43.8), (121.3, 45.5),
+        (122.2, 47.6), (123.0, 49.5), (123.6, 51.5), (123.4, 53.0),
+        (122.0, 52.9), (121.2, 51.2), (120.3, 49.2), (119.2, 47.2),
+        (118.2, 45.2), (117.3, 43.6),
+    ],
+    # S2 — CAOB Palaeozoic basement (两缝合带之间的宽区, 低透明度 wash)
+    "S2": [
+        (LON_MIN, 42.7), (108.0, 42.7), (112.0, 42.9), (115.0, 42.9),
+        (118.0, 42.7), (121.0, 42.7), (123.5, 42.3), (128.0, 43.2),
+        (131.0, 44.3), (131.5, 47.0), (131.0, 50.0), (128.0, 51.8),
+        (123.0, 52.6), (118.0, 52.6), (113.0, 52.1), (109.0, 51.0),
+        (LON_MIN, 50.6),
+    ],
+    # S3 — Archaean–Proterozoic NCC 北缘基底 (Solonker 缝合带以南条带)
+    "S3": [
+        (LON_MIN, 42.3), (108.0, 42.4), (112.0, 42.5), (115.0, 42.5),
+        (118.0, 42.3), (121.0, 42.3), (123.3, 41.8), (123.3, 40.5),
+        (122.5, 39.2), (121.0, 38.6), (LON_MIN, 38.4),
+    ],
+}
+# 徽章位置(避开盆地/标签/线): S1 在弧带北段, S2 在 Erlian 西侧开阔区, S3 在 NCC 带内
+SOURCE_BADGES = [
+    (121.9, 51.6, "S1"),
+    (108.8, 46.3, "S2"),
+    (111.5, 40.6, "S3"),
+]
+
 # ── 4. Faults ───────────────────────────────────────────────────────────────
 FAULTS = {
     # Tanlu Fault Zone — sinistral strike-slip, Cretaceous-active
@@ -104,16 +141,23 @@ FAULTS = {
         (LON_MIN, 42.5), (108.0, 42.5), (112.0, 42.7), (115.0, 42.7),
         (118.0, 42.5), (121.0, 42.5), (123.5, 42.0),
     ],
+    # Palaeo-Pacific trench — v2: inferred trace of subduction (R3-1 古地理要素)
+    "Trench": [
+        (134.5, 52.0), (133.8, 49.0), (132.8, 46.0), (131.3, 43.0),
+        (130.2, 40.5), (129.8, 38.5),
+    ],
 }
 FAULT_KINEMATIC = {
     "Tanlu":    "sinistral",
     "MOS":      "thrust",        # suture, with thrust polarity
     "Solonker": "thrust",
+    "Trench":   "thrust",        # subduction polarity toward upper plate
 }
 FAULT_CERTAINTY = {
     "Tanlu":    "certain",
     "MOS":      "approximate",
     "Solonker": "approximate",
+    "Trench":   "inferred",
 }
 
 # ── 5. Case-study basins (red star overlay) ─────────────────────────────────
@@ -132,6 +176,7 @@ FAULT_LABELS = [
     (124.0, 39.5, "Tanlu Fault Zone",            "Tanlu",    "italic"),
     (115.0, 53.5, "Mongol-Okhotsk Suture",       "MOS",      "italic"),
     (110.5, 41.7, "Solonker Suture",             "Solonker", "italic"),
+    (131.9, 48.6, "Palaeo-Pacific\ntrench (inferred)", "Trench", "italic"),
 ]
 
 
@@ -166,16 +211,48 @@ def build_figure() -> plt.Figure:
         edgecolor="#888888", lw=0.6, zorder=1,
     ))
 
+    # ── Source areas (v2, zorder 2 层: 基底/massif 层, 盆地叠于其上) ──
+    # S2 wash 先画(最底), S1 弧带与 S3 条带其上
+    ax.add_patch(MplPolygon(
+        chaikin_smooth(SOURCE_AREAS["S2"], iterations=3, closed=True),
+        closed=True, facecolor=SOURCE_AREA_COLORS["S2"], alpha=0.10,
+        edgecolor="none", zorder=1.6,
+    ))
+    ax.add_patch(MplPolygon(
+        chaikin_smooth(SOURCE_AREAS["S1"], iterations=3, closed=True),
+        closed=True, facecolor=SOURCE_AREA_COLORS["S1"], alpha=0.30,
+        edgecolor=SOURCE_AREA_COLORS["S1"], lw=0.8, ls=(0, (4, 2)),
+        zorder=2.0,
+    ))
+    ax.add_patch(MplPolygon(
+        chaikin_smooth(SOURCE_AREAS["S3"], iterations=3, closed=True),
+        closed=True, facecolor=SOURCE_AREA_COLORS["S3"], alpha=0.18,
+        edgecolor=SOURCE_AREA_COLORS["S3"], lw=0.8, ls=(0, (4, 2)),
+        zorder=2.0,
+    ))
+    # 色标徽章 S1/S2/S3 (与稿件 Fig. 8/9 端元色一致)
+    for lon, lat, tag in SOURCE_BADGES:
+        ax.text(lon, lat, tag, fontsize=8, weight="bold", color="white",
+                ha="center", va="center", zorder=10,
+                bbox=dict(boxstyle="round,pad=0.28",
+                          facecolor=SOURCE_AREA_COLORS[tag],
+                          edgecolor="#1A1A1A", lw=0.5))
+
     # Basins
     add_polygon_collection(
         ax, BASINS_WIDE_RIFT,
         facecolor=BASIN_FAMILY_PALETTE["wide_rift"],
         edgecolor="#5E3F87", lw=0.6, zorder=4, alpha=1.0,
     )
-    label_polygons(
-        ax, BASINS_WIDE_RIFT,
-        color="#1A1A1A", fontsize=8, weight="bold",
-    )
+    # v2: 标签上移离开质心, 避免与 case-study 星重叠(视觉验证发现 "Ha★ar" 问题)
+    BASIN_LABEL_OFFSET = {"Songliao": (0.0, 0.85), "Hailar": (0.0, 0.80),
+                          "Erlian": (0.0, 0.75)}
+    for name, verts in BASINS_WIDE_RIFT.items():
+        cx, cy = polygon_centroid(verts)
+        dx, dy = BASIN_LABEL_OFFSET.get(name, (0.0, 0.8))
+        ax.text(cx + dx, cy + dy, name, color="#1A1A1A", fontsize=8,
+                weight="bold", ha="center", va="center", zorder=12,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1.2))
 
     # Faults
     for name, xy in FAULTS.items():
@@ -232,32 +309,32 @@ def build_figure() -> plt.Figure:
     legend_ax.axis("off")
     legend_ax.set_xlim(0, 1)
     legend_ax.set_ylim(0, 1)
-    y = 0.93
+    y = 0.96   # v2: 起点上移+行距收紧, 容纳 Source areas 段(audit 溢出修复)
 
     def L(s, **kw):
         nonlocal y
         legend_ax.text(0.02, y, s, va="top", ha="left", **kw)
-        y -= 0.045
+        y -= 0.040
 
     def patch_row(label, color, edge, alpha=1.0):
         nonlocal y
-        rect = Rectangle((0.02, y - 0.035), 0.10, 0.035,
+        rect = Rectangle((0.02, y - 0.032), 0.10, 0.032,
                          facecolor=color, edgecolor=edge,
                          lw=0.6, alpha=alpha,
                          transform=legend_ax.transAxes, clip_on=False)
         legend_ax.add_patch(rect)
-        legend_ax.text(0.16, y - 0.018, label, fontsize=7.8,
+        legend_ax.text(0.16, y - 0.016, label, fontsize=7.6,
                        va="center", ha="left")
-        y -= 0.055
+        y -= 0.048
 
     def line_row(label, ls, kinematic_text=""):
         nonlocal y
-        legend_ax.plot([0.02, 0.13], [y - 0.018, y - 0.018],
+        legend_ax.plot([0.02, 0.13], [y - 0.016, y - 0.016],
                        color="#1A1A1A", lw=1.4, ls=ls, solid_capstyle="round",
                        transform=legend_ax.transAxes, clip_on=False)
-        legend_ax.text(0.16, y - 0.018, label + kinematic_text, fontsize=7.5,
+        legend_ax.text(0.16, y - 0.016, label + kinematic_text, fontsize=7.5,
                        va="center", ha="left")
-        y -= 0.055
+        y -= 0.048
 
     L("Legend", fontsize=10, weight="bold")
     y -= 0.012
@@ -275,12 +352,13 @@ def build_figure() -> plt.Figure:
     L("Faults / sutures", fontsize=8.5, weight="bold")
     line_row("Certain (solid)", "-")
     line_row("Approximate (long-dash)", (0, (6, 3)))
+    line_row("Inferred (short-dash)", (0, (3, 3)))
 
     L("Kinematic indicator", fontsize=8.5, weight="bold")
     legend_ax.text(0.05, y - 0.02,
                    "→  ←   sinistral\n▲       thrust / suture",
                    fontsize=7.5, va="top", ha="left", linespacing=1.6)
-    y -= 0.10
+    y -= 0.088
 
     L("Plate motion", fontsize=8.5, weight="bold")
     legend_ax.annotate("",
@@ -291,13 +369,16 @@ def build_figure() -> plt.Figure:
                                        mutation_scale=14))
     legend_ax.text(0.16, y - 0.018, "Palaeo-Pacific\nplate vector",
                    fontsize=7.5, va="center", ha="left", linespacing=1.2)
-    y -= 0.075
+    y -= 0.065
 
-    L("Tectonic units", fontsize=8.5, weight="bold")
-    patch_row("Land (continental)",
-              BASIN_FAMILY_PALETTE["land"], "#888888")
-    patch_row("Ocean / sea",
-              BASIN_FAMILY_PALETTE["ocean"], "#888888")
+    # v2: 撤 land/ocean(自明)换物源区段(R3-1)
+    L("Source areas (endmembers)", fontsize=8.5, weight="bold")
+    patch_row("S1  Greater Khingan arc belt",
+              SOURCE_AREA_COLORS["S1"], SOURCE_AREA_COLORS["S1"], alpha=0.30)
+    patch_row("S2  CAOB Pz basement",
+              SOURCE_AREA_COLORS["S2"], SOURCE_AREA_COLORS["S2"], alpha=0.10)
+    patch_row("S3  NCC basement (N margin)",
+              SOURCE_AREA_COLORS["S3"], SOURCE_AREA_COLORS["S3"], alpha=0.18)
 
     # Bottom note
     legend_ax.text(0.02, 0.02,

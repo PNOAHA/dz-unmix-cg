@@ -1,13 +1,13 @@
 # sample_name: Hailar_Damoguaihe_K1
 # label: 海拉尔大磨拐河组 (K1)
-# lit_source: Guo ZX 2018 GSAB; Li ZQ 2021 Tectonophysics
+# lit_source: A et al. 2013 Cretac. Res.; Meng et al. 2024 PLoS ONE
 # true_w_S1_arc: 0.60
 # true_w_S2_CAOB: 0.30
 # true_w_S3_NCC: 0.10
 # n_grains: 251
 # noise_pct: 0.05
 # seed: 2002
-# note: literature-grounded synthetic (per Wang 2016 / Guo 2018 / Meng 2024 etc.)
+# note: semi-synthetic scenario; three basin scenarios literature-calibrated per manuscript Section 6.3, fourth is a synthetic end-member (R1 revision 2026-08)
 age_Ma
 109.307
 149.479

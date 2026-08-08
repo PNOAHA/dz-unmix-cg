@@ -587,7 +587,7 @@ def main() -> int:
     p.add_argument("--src", type=Path,
                    default=HERE / "build_mg_manuscript.js")
     p.add_argument("--report", type=Path,
-                   default=HERE / "第一篇_MG_DZ方法" / "polish_audit_report.md")
+                   default=HERE / "polish_audit_report.md")
     args = p.parse_args()
     if not args.src.exists():
         p.error(f"Source not found: {args.src}")

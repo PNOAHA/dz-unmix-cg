@@ -2,7 +2,7 @@
 # 测试环境: Windows 11 + Python 3.13 + miniconda3
 #
 # 安装:
-#   & "C:/Users/Administrator/miniconda3/python.exe" -m pip install -r requirements.txt
+#   python -m pip install -r requirements.txt
 
 numpy>=1.26
 scikit-learn>=1.4

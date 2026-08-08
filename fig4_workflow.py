@@ -55,41 +55,43 @@ ax.set_aspect("auto"); ax.axis("off")
 # ---------------------------------------------------------------- 4 stages
 # Each stage's "rows" is a list of (text, fontsize) rendered as a vertical
 # stack inside the box body area.
+# R1 revision: 四阶段对齐稿件 Eq.1-6 与实际流程(原 d_f/d_s 多模态数据、PIML surrogate
+# N(θ;ψ) 均为 MATG 旧稿幽灵内容, 正文无对应 — X2)
 STAGES = [
     {"header_top":    "1. Data",
-     "header_bottom": "Layer 1",
+     "header_bottom": "KDE construction",
      "rows": [
-         (r"$d_z,\;d_f,\;d_s$", 10),
-         ("FAIR-standardized", 8),
+         (r"$X$: sample KDEs", 9.5),
+         (r"$H$: endmember KDEs", 9),
      ],
-     "ref":           "Sect. 6.2.1",
+     "ref":           "Sect. 3.1",
      "color":         "sky"},
 
     {"header_top":    "2. Model",
      "header_bottom": "F + likelihood",
      "rows": [
-         (r"$d = F(\theta) + \varepsilon$", 9.5),
-         (r"$p(d|\theta) = \prod_k p(d_k|\theta)$", 8.5),
+         (r"$d = wH + \varepsilon$", 9.5),
+         (r"$p(a|w) = \sum_k w_k h_k(a)$", 8.5),
      ],
-     "ref":           "Eqs. (6.1)–(6.2)",
+     "ref":           "Eqs. (1)–(2)",
      "color":         "orange"},
 
     {"header_top":    "3. Inversion",
-     "header_bottom": "PIML + Bayesian",
+     "header_bottom": "Dirichlet MAP-EM",
      "rows": [
-         (r"$N(\theta;\psi) \approx F(\theta)$", 9.5),
-         (r"$p(\theta|d) \propto p(d|N)\,p(\theta)$", 8.5),
+         (r"$\hat{w} = \arg\max\, p(w|x)$", 9),
+         (r"$w_k \propto [g\,c_k + \alpha - 1]_+$", 8.5),
      ],
-     "ref":           "Eqs. (6.3)–(6.4)",
+     "ref":           "Eqs. (3)–(6)",
      "color":         "green"},
 
     {"header_top":    "4. Validation",
-     "header_bottom": "Layer 3",
+     "header_bottom": "CV + metrics",
      "rows": [
-         ("Posterior", 10),
-         ("predictive checks", 9.5),
+         ("5-fold CV;", 10),
+         ("4 accuracy metrics", 9),
      ],
-     "ref":           "Sect. 6.2.3",
+     "ref":           "Sect. 4.3",
      "color":         "vermilion"},
 ]
 
@@ -194,15 +196,16 @@ ax.add_patch(FancyArrowPatch(
 
 # Feedback label — centered below the arc dip, on its OWN line
 ax.text((fb_start_x + fb_end_x) / 2, fb_y_dip - 5,
-        "Feedback: validation gaps drive surrogate refinement",
+        "Feedback: validation gaps drive endmember refinement",
         fontsize=9, style="italic", color=OKABE["blue"],
         ha="center", va="center")
 
 
 # ---------------------------------------------------------------- output line
 # Spaced well below feedback label
+# R1 revision: 原 "tectonic-state posterior / calibrated credible intervals" 为旧稿夸大残留
 ax.text(50, 3,
-        r"Output: tectonic-state posterior $p(\hat{\theta}\,|\,d)$ with calibrated credible intervals",
+        r"Output: MAP mixing weights $\hat{w}$ (posterior verified by MCMC, Sect. 6.4)",
         fontsize=10, color="#1A1A1A", ha="center", va="center", weight="bold")
 
 

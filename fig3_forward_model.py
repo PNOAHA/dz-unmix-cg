@@ -1,8 +1,10 @@
-"""Fig 3 — Schematic of the unified forward model F(θ) (visualizes Eq 6.1).
+"""Fig 3 — Schematic of the supervised forward operator F(w) = wH + ε (Eq. 1).
+R1 revision: 原图画的是 MATG 旧稿的广义反演(θ_u/θ_s/θ_r → d_flux/d_seq), 与稿件
+caption 描述的监督式算子不符(X2)——已重设计为 w/H → wH + ε → 样品 KDE。
 
 Shows: tectonic state vector θ = (θ_u, θ_s, θ_r) → F + ε → multi-modal
 observations d = (d_zircon, d_flux, d_seq), with a small reverse arrow
-indicating the Bayesian inversion direction (Eq 6.4).
+indicating the MAP inversion direction (Eqs. 4-5).
 
 Output: Fig3_forward_model.png/pdf/eps at MG full-width (174 mm),
 Okabe-Ito colorblind-safe, EPS-safe (no transparency).
@@ -90,7 +92,7 @@ BOT_y, BOT_h =  6, 28     # Sedimentary observations d
 
 # ============ TOP: Tectonic state θ ============
 draw_layer(TOP_y, TOP_h, OKABE["orange"], OKABE_LIGHT["orange"],
-           "  Tectonic state θ   (unknown — to be inferred)")
+           "  Source endmembers H (fixed) × mixing weights w (unknown)")
 
 pad = 2
 sub_w = (LAYER_W - 2 * pad - 2 * 2) / 3
@@ -98,11 +100,11 @@ sub_h = TOP_h - 4 - 4
 sub_y = TOP_y + 2
 
 contents_top = [
-    ["Uplift history", r"$\theta_u(x, t)$", "at sources"],
-    ["Subsidence history", r"$\theta_s(x, t)$", "at basin sinks"],
-    ["Routing field", r"$\theta_r(x, t)$", "source → sink paths"],
+    ["S1 arc endmember", r"$h_1$: $\mu$=130 Ma, $\sigma$=15 Ma", r"weight $w_1$"],
+    ["S2 CAOB endmember", r"$h_2$: $\mu$=280 Ma, $\sigma$=30 Ma", r"weight $w_2$"],
+    ["S3 craton endmember", r"$h_3$: $\mu$=1900 Ma, $\sigma$=100 Ma", r"weight $w_3$"],
 ]
-fontsizes_top = [[10, 10, 8.5]] * 3   # title slightly larger, equation italic-feel
+fontsizes_top = [[10, 8, 9.5]] * 3   # 参数行缩小防溢出(视觉验证后调整)
 
 for i, lines in enumerate(contents_top):
     x = LAYER_LEFT + pad + i * (sub_w + 2)
@@ -126,12 +128,12 @@ ax.text(arrow_x - 2, mid_y, "forward\nmap F",
         fontsize=10, va="center", ha="right", style="italic",
         color="#1A1A1A", linespacing=1.3)
 
-# Equation: d = F(θ) + ε      Eq. (6.1)
+# Equation: d = wH + ε      Eq. (1)
 ax.text(arrow_x + 4, mid_y + 2,
-        r"$d = F(\theta) + \varepsilon$",
-        fontsize=18, va="center", ha="left", color="#1A1A1A")
+        r"$d = wH + \varepsilon$",
+        fontsize=17, va="center", ha="left", color="#1A1A1A")
 ax.text(arrow_x + 4, mid_y - 4,
-        "Eq. (6.1)",
+        "Eq. (1)",
         fontsize=10, va="center", ha="left", color="#666666", style="italic")
 
 # Reverse-direction (Bayesian inversion) arrow on far right
@@ -141,22 +143,22 @@ ax.add_patch(FancyArrowPatch(
     arrowstyle="-|>", color=OKABE["blue"], linewidth=2.4, mutation_scale=20,
 ))
 ax.text(inv_x + 2, mid_y,
-        "Bayesian\ninversion\n(Eq. 6.4)",
+        "MAP\ninversion\n(Eqs. 4–5)",
         fontsize=9, va="center", ha="left", style="italic",
         color=OKABE["blue"], linespacing=1.3)
 
 
 # ============ BOTTOM: Sedimentary observations d ============
 draw_layer(BOT_y, BOT_h, OKABE["green"], OKABE_LIGHT["green"],
-           "  Sedimentary observations d   (measured at basins)")
+           "  Predicted sample density d   (observed as sample KDE x)")
 
 sub_h_b = BOT_h - 4 - 4
 sub_y_b = BOT_y + 2
 
 contents_bot = [
-    ["Detrital zircon", "U–Pb age density", r"$d_{\mathrm{zircon}}(t)$"],
-    ["Sediment flux", "time series", r"$d_{\mathrm{flux}}(t)$"],
-    ["Sequence-strat", "boundaries / tracts", r"$d_{\mathrm{seq}}(z)$"],
+    ["Mixed age density", "simplex-weighted sum", r"$wH$"],
+    ["Observation noise", "multinomial + analytical", r"$\varepsilon$"],
+    ["Sample KDE", "inversion input", r"$x$"],
 ]
 
 for i, lines in enumerate(contents_bot):

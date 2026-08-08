@@ -95,6 +95,65 @@ class TestSupervisedUnmix(unittest.TestCase):
             self.assertTrue(np.all(w_pred[i] >= 0))
 
 
+class TestMAPEstimator(unittest.TestCase):
+    """R1 revision: MAP 路径 (alpha 非 None) 的不变量"""
+
+    def _make_batch(self, weights_true, seed=11):
+        rng = np.random.default_rng(seed)
+        ages_list = [generate_sample(np.asarray(w, float), rng=rng) for w in weights_true]
+        X = np.array([kde_density(a) for a in ages_list])
+        n_grains = np.array([len(a) for a in ages_list])
+        return X, n_grains
+
+    def test_alpha1_matches_ml(self):
+        """α=1 时 MAP 目标 = ML 目标(先验项消失), 两条路径应收敛到同一解"""
+        H = build_source_endmembers()
+        weights_true = [[0.6, 0.3, 0.1], [0.2, 0.2, 0.6], [0.45, 0.45, 0.10]]
+        X, n_grains = self._make_batch(weights_true)
+        w_ml = supervised_unmix(X, H)
+        w_map1 = supervised_unmix(X, H, alpha=1.0, n_grains=n_grains, n_iter=2000)
+        self.assertLess(float(np.max(np.abs(w_ml - w_map1))), 5e-3,
+            msg=f"α=1 MAP 与 ML 最大偏差 {np.max(np.abs(w_ml - w_map1)):.4f} 过大")
+
+    def test_prior_washout_large_n(self):
+        """先验强度按 1/N 消退: 人为放大 n_grains 后 MAP(α=0.5) → ML"""
+        H = build_source_endmembers()
+        weights_true = [[0.6, 0.3, 0.1], [0.1, 0.7, 0.2]]
+        X, n_grains = self._make_batch(weights_true, seed=23)
+        w_ml = supervised_unmix(X, H)
+        w_map_bign = supervised_unmix(X, H, alpha=0.5,
+                                      n_grains=n_grains * 1000, n_iter=2000)
+        self.assertLess(float(np.max(np.abs(w_ml - w_map_bign))), 5e-3)
+
+    def test_sparsity_on_pure_source(self):
+        """α<1 允许边界解: 纯源样品的 MAP 应把伪源权重压到 ~0 且主源正确"""
+        H = build_source_endmembers()
+        rng = np.random.default_rng(5)
+        for i in range(3):
+            ages = generate_sample(np.eye(3)[i], rng=rng)
+            X = np.array([kde_density(ages)])
+            w = supervised_unmix(X, H, alpha=0.5, n_grains=len(ages))[0]
+            self.assertEqual(int(np.argmax(w)), i)
+            self.assertGreater(w[i], 0.9)
+
+    def test_map_requires_n_grains(self):
+        """alpha 非 None 而缺 n_grains 应显式报错"""
+        H = build_source_endmembers()
+        X = np.array([kde_density(generate_sample(np.array([0.5, 0.3, 0.2]),
+                                  rng=np.random.default_rng(1)))])
+        with self.assertRaises(ValueError):
+            supervised_unmix(X, H, alpha=0.5)
+
+    def test_map_rows_on_simplex(self):
+        """MAP 输出应非负且行和 = 1"""
+        H = build_source_endmembers()
+        weights_true = [[0.4, 0.4, 0.2], [0.05, 0.05, 0.9]]
+        X, n_grains = self._make_batch(weights_true, seed=31)
+        W = supervised_unmix(X, H, alpha=0.5, n_grains=n_grains)
+        self.assertTrue(np.all(W >= 0))
+        np.testing.assert_allclose(W.sum(axis=1), 1.0, atol=1e-6)
+
+
 class TestMetrics(unittest.TestCase):
     def test_top1_perfect_prediction(self):
         """完美预测下 top1_accuracy 应 = 1.0"""

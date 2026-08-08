@@ -14,8 +14,8 @@ QN2025106 指标 #3 验证实验: 碎屑锆石 NMF 物源解混
   - 合成数据 1000 个样品 + 5-fold 交叉验证
 
 依赖: numpy, scikit-learn (KDE 纯 numpy 手写, 不依赖 scipy)
-环境: C:\\Users\\Administrator\\miniconda3
-跑法: & "C:\\Users\\Administrator\\miniconda3\\python.exe" dz_unmixing_experiment.py
+环境: Python 3.11+ (see requirements.txt)
+跑法: python dz_unmixing_experiment.py
 
 作者: 潘路加 (panlujia234@gmail.com / peter205834@hebtu.edu.cn)
 日期: 2026-05-12
@@ -208,36 +208,99 @@ def supervised_unmix(
     H: np.ndarray,
     n_iter: int = 500,
     tol: float = 1e-7,
+    alpha: float | None = None,
+    n_grains: np.ndarray | int | None = None,
+    seed: int = 0,
 ) -> np.ndarray:
     """
     Supervised NMF: 已知 H, 求 W 使 X ≈ W H, W >= 0, 行和归一化.
-    用 KL-divergence 乘性更新规则(对密度数据效果好于 Frobenius).
-        W ← W * (X / (W H + ε)) H^T   / row-sum normaliser
+
+    两种模式:
+      alpha=None  — 最大似然 (ML). KL 乘性更新
+                        W ← W * (X / (W H + ε)) H^T   / row-sum normaliser
+                    行归一化后恰为混合比例的 EM 迭代
+                        w_k ← Σ_j x̃_j · r_jk,   r_jk = w_k h̃_kj / Σ_l w_l h̃_lj
+                    (x̃, h̃ 为按行归一化到和 1 的离散分布). 与 v1.0 逐位一致.
+      alpha=float — Dirichlet(α) 先验下的最大后验 (MAP). 目标函数
+                        log p(w|x) = N Σ_j x̃_j log(w h̃)_j + Σ_k (α−1) log w_k + const
+                    N 为该样品的实测颗粒数(先验强度相对似然的定标; N→∞ 先验消退).
+                    MAP-EM 的 M-step 闭式解:
+                        w_k ← [N·c_k + α − 1]₊ / Σ_l [N·c_l + α − 1]₊,
+                        c_k = Σ_j x̃_j · r_jk  (即 ML-EM 更新)
+                    α=1 时严格退化为 ML 模式; α<1 给稀疏偏好(允许边界解),
+                    α>1 向单纯形中心收缩. 混合比例的对数似然在 w 上是凹的,
+                    α<1 的先验引入潜在多峰 → 初始化 W⁽⁰⁾ ~ Dir(α) (Algorithm 1).
+
+    参数:
+      alpha     Dirichlet 先验浓度; None = ML(旧行为)
+      n_grains  每个样品的颗粒数, 标量或 shape (n,) 数组; alpha 非 None 时必填
+      seed      初始化随机种子
     返回 W (n_samples, k), 每行归一化为权重.
     """
     n, _ = X.shape
     k = H.shape[0]
-    rng = np.random.default_rng(0)
-    W = rng.uniform(0.1, 1.0, size=(n, k))
+    rng = np.random.default_rng(seed)
     eps = 1e-10
-    Hsum = H.sum(axis=1, keepdims=True).T   # (1, k) — 列方向规范化项
-    prev_loss = np.inf
-    for it in range(n_iter):
-        WH = W @ H + eps
-        # multiplicative update (KL)
-        numerator = (X / WH) @ H.T
-        W = W * numerator / (Hsum + eps)
-        # monitor: KL divergence
-        if it % 25 == 0:
+
+    if alpha is None:
+        # ---------- ML 路径: 与 v1.0 完全一致(逐位可复现) ----------
+        W = rng.uniform(0.1, 1.0, size=(n, k))
+        Hsum = H.sum(axis=1, keepdims=True).T   # (1, k) — 列方向规范化项
+        prev_loss = np.inf
+        for it in range(n_iter):
             WH = W @ H + eps
-            loss = np.sum(X * np.log((X + eps) / WH) - X + WH)
-            if abs(prev_loss - loss) < tol * max(1.0, abs(prev_loss)):
+            # multiplicative update (KL)
+            numerator = (X / WH) @ H.T
+            W = W * numerator / (Hsum + eps)
+            # monitor: KL divergence
+            if it % 25 == 0:
+                WH = W @ H + eps
+                loss = np.sum(X * np.log((X + eps) / WH) - X + WH)
+                if abs(prev_loss - loss) < tol * max(1.0, abs(prev_loss)):
+                    break
+                prev_loss = loss
+        row_sum = W.sum(axis=1, keepdims=True)
+        row_sum[row_sum == 0] = 1.0
+        return W / row_sum
+
+    # ---------- MAP 路径: Dirichlet(α) 先验, MAP-EM ----------
+    if n_grains is None:
+        raise ValueError("alpha 非 None 时必须提供 n_grains(先验强度定标)")
+    N = np.asarray(n_grains, dtype=float).reshape(-1)
+    if N.size == 1:
+        N = np.full(n, float(N[0]))
+    if N.size != n:
+        raise ValueError(f"n_grains 长度 {N.size} ≠ 样品数 {n}")
+    N = N[:, None]                              # (n, 1)
+
+    # 离散概率化: 行归一化到和 1(常数网格步长在比值里消去)
+    Xp = X / (X.sum(axis=1, keepdims=True) + eps)          # x̃ (n, T)
+    Hp = H / (H.sum(axis=1, keepdims=True) + eps)          # h̃ (k, T)
+
+    # Algorithm 1 步 1: W⁽⁰⁾ ~ Dir(α)
+    W = rng.dirichlet(alpha=np.full(k, alpha), size=n)
+    W = np.maximum(W, 1e-12)
+    W = W / W.sum(axis=1, keepdims=True)
+
+    prev_obj = -np.inf
+    for it in range(n_iter):
+        WH = W @ Hp + eps
+        c = W * ((Xp / WH) @ Hp.T)              # ML-EM 更新, 每行和 = 1
+        W = np.maximum(N * c + (alpha - 1.0), 0.0)          # MAP M-step, [·]₊
+        row_sum = W.sum(axis=1, keepdims=True)
+        row_sum[row_sum == 0] = 1.0             # 防御: 理论上 N ≥ k 时不会全零
+        W = W / row_sum
+        # monitor: 平均对数后验
+        if it % 25 == 0:
+            WH = W @ Hp + eps
+            obj = float(np.mean(
+                N[:, 0] * np.sum(Xp * np.log(WH), axis=1)
+                + (alpha - 1.0) * np.sum(np.log(W + eps), axis=1)
+            ))
+            if abs(obj - prev_obj) < tol * max(1.0, abs(prev_obj)):
                 break
-            prev_loss = loss
-    # 行归一化为权重
-    row_sum = W.sum(axis=1, keepdims=True)
-    row_sum[row_sum == 0] = 1.0
-    return W / row_sum
+            prev_obj = obj
+    return W
 
 
 # ----------------------------------------------------------------------------
@@ -321,30 +384,35 @@ def report(true_w: np.ndarray, pred_w: np.ndarray) -> dict:
 # 7. 完整实验主流程 — 单次 hold-out + 5-fold CV
 # ----------------------------------------------------------------------------
 
-def run_holdout(seed: int = 42, method: str = "supervised") -> dict:
-    """单次 800/200 划分. method ∈ {'unsupervised', 'supervised'}"""
+def run_holdout(seed: int = 42, method: str = "supervised",
+                alpha: float | None = None) -> dict:
+    """单次 800/200 划分. method ∈ {'unsupervised', 'supervised'}; alpha 只对 supervised 生效"""
     ages_list, true_w = generate_dataset(n_samples=1000, seed=seed)
     X = np.array([kde_density(a) for a in ages_list])
+    n_grains = np.array([len(a) for a in ages_list])
 
-    X_tr, X_te, w_tr, w_te = train_test_split(
-        X, true_w, test_size=0.2, random_state=seed
-    )
+    idx = np.arange(len(X))
+    idx_tr, idx_te = train_test_split(idx, test_size=0.2, random_state=seed)
+    X_tr, X_te, w_te = X[idx_tr], X[idx_te], true_w[idx_te]
     if method == "unsupervised":
         nmf = fit_nmf(X_tr, n_components=3, seed=seed)
         perm = align_endmembers(nmf)
         pred_w_te = predict_weights(X_te, nmf)[:, perm]
     elif method == "supervised":
         H = build_source_endmembers()
-        pred_w_te = supervised_unmix(X_te, H)
+        pred_w_te = supervised_unmix(X_te, H, alpha=alpha, n_grains=n_grains[idx_te])
     else:
         raise ValueError(f"unknown method: {method}")
     return report(w_te, pred_w_te)
 
 
-def run_cv(seed: int = 42, n_folds: int = 5, method: str = "supervised") -> dict:
-    """5-fold 交叉验证, 报告均值 ± 标准差. method ∈ {'unsupervised', 'supervised'}"""
+def run_cv(seed: int = 42, n_folds: int = 5, method: str = "supervised",
+           alpha: float | None = None) -> dict:
+    """5-fold 交叉验证, 报告均值 ± 标准差. method ∈ {'unsupervised', 'supervised'};
+    alpha 只对 supervised 生效: None=ML(v1.0 行为), float=MAP(Dirichlet 先验)"""
     ages_list, true_w = generate_dataset(n_samples=1000, seed=seed)
     X = np.array([kde_density(a) for a in ages_list])
+    n_grains = np.array([len(a) for a in ages_list])
 
     kf = KFold(n_splits=n_folds, shuffle=True, random_state=seed)
     fold_top1, fold_top1_dom, fold_mae, fold_r2 = [], [], [], []
@@ -355,7 +423,8 @@ def run_cv(seed: int = 42, n_folds: int = 5, method: str = "supervised") -> dict
             pred_w = predict_weights(X[te_idx], nmf)[:, perm]
         elif method == "supervised":
             H = build_source_endmembers()
-            pred_w = supervised_unmix(X[te_idx], H)
+            pred_w = supervised_unmix(X[te_idx], H, alpha=alpha,
+                                      n_grains=n_grains[te_idx])
         else:
             raise ValueError(f"unknown method: {method}")
         r = report(true_w[te_idx], pred_w)
@@ -400,16 +469,25 @@ def main() -> None:
     print(f"    Weights MAE      : {cv_unsup['MAE_mean']:.4f} ± {cv_unsup['MAE_std']:.4f}")
     print(f"    Weights R²       : {cv_unsup['R2_mean']:.4f} ± {cv_unsup['R2_std']:.4f}")
 
-    # ---- B: Supervised NMF (fixed-H, KL multiplicative updates) ----
-    print("\n[B] Supervised NMF (fixed-H, KL multiplicative updates)")
+    # ---- B: Supervised NMF, ML (fixed-H, KL multiplicative updates; v1.0 行为) ----
+    print("\n[B] Supervised NMF — ML (fixed-H, KL multiplicative updates)")
     print("    5-fold CV:")
-    cv_sup = run_cv(seed=42, n_folds=5, method="supervised")
+    cv_sup_ml = run_cv(seed=42, n_folds=5, method="supervised", alpha=None)
+    print(f"\n    Top-1 (all)      : {cv_sup_ml['top1_mean']:.4f} ± {cv_sup_ml['top1_std']:.4f}")
+    print(f"    Top-1 (dominant) : {cv_sup_ml['top1_dom_mean']:.4f} ± {cv_sup_ml['top1_dom_std']:.4f}")
+    print(f"    Weights MAE      : {cv_sup_ml['MAE_mean']:.4f} ± {cv_sup_ml['MAE_std']:.4f}")
+    print(f"    Weights R²       : {cv_sup_ml['R2_mean']:.4f} ± {cv_sup_ml['R2_std']:.4f}")
+
+    # ---- C: Supervised NMF, MAP (Dirichlet α=0.5 先验; 稿件默认) ----
+    print("\n[C] Supervised NMF — MAP (Dirichlet prior, α = 0.5)")
+    print("    5-fold CV:")
+    cv_sup = run_cv(seed=42, n_folds=5, method="supervised", alpha=0.5)
     print(f"\n    Top-1 (all)      : {cv_sup['top1_mean']:.4f} ± {cv_sup['top1_std']:.4f}")
     print(f"    Top-1 (dominant) : {cv_sup['top1_dom_mean']:.4f} ± {cv_sup['top1_dom_std']:.4f}")
     print(f"    Weights MAE      : {cv_sup['MAE_mean']:.4f} ± {cv_sup['MAE_std']:.4f}")
     print(f"    Weights R²       : {cv_sup['R2_mean']:.4f} ± {cv_sup['R2_std']:.4f}")
 
-    # ---- Verdict (主指标 = supervised dominant) ----
+    # ---- Verdict (主指标 = supervised MAP dominant) ----
     primary = cv_sup["top1_dom_mean"]
     threshold_met = primary >= 0.85
     print("\n" + ("=" * 64))
@@ -419,17 +497,19 @@ def main() -> None:
 
     out = {
         "experiment": "QN2025106-IND3-DZ-Unmixing",
-        "date": "2026-05-12",
+        "date": "2026-08-06 (R1 revision: MAP estimator)",
         "seed": 42,
         "n_samples": 1000,
-        "dirichlet_alpha": 0.5,
+        "data_dirichlet_alpha": 0.5,
+        "estimator": "supervised MAP (Dirichlet prior, alpha=0.5)",
         "n_sources": 3,
         "sources": [
             {"name": s.name, "mean_age": s.mean_age, "sigma": s.sigma, "geo_label": s.geo_label}
             for s in DEFAULT_SOURCES
         ],
-        "cv_5fold_unsupervised_NMF": cv_unsup,
-        "cv_5fold_supervised_NMF":   cv_sup,
+        "cv_5fold_unsupervised_NMF":     cv_unsup,
+        "cv_5fold_supervised_NMF_ML":    cv_sup_ml,
+        "cv_5fold_supervised_NMF_MAP":   cv_sup,
         "primary_metric_top1_dominant_supervised": primary,
         "threshold_met": threshold_met,
     }

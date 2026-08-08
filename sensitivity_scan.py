@@ -13,7 +13,7 @@ QN2025106 指标 #3  敏感性扫描
   - sensitivity_results.json      (结构化, 装结项材料)
 
 跑法 (≈ 5–10 分钟):
-  & "C:/Users/Administrator/miniconda3/python.exe" sensitivity_scan.py
+  python sensitivity_scan.py
 
 作者: 潘路加 — 2026-05-12
 """
@@ -45,17 +45,22 @@ N_FOLDS    = 5
 
 
 def run_one(seed: int, alpha: float, bandwidth: float) -> dict:
-    """单一 config 的 5 折 CV 平均 — 重生成数据, 重算 KDE."""
+    """单一 config 的 5 折 CV 平均 — 重生成数据, 重算 KDE.
+
+    R1 revision (2026-08): α 同时进入数据生成分布 **和** MAP 估计器的
+    Dirichlet 先验(matched / well-specified prior). v1.0 只进数据生成——
+    估计器当时是 ML, 无先验可言."""
     ages_list, true_w = generate_dataset(
         n_samples=N_SAMPLES, dirichlet_alpha=alpha, seed=seed
     )
     X = np.array([kde_density(a, bandwidth=bandwidth) for a in ages_list])
+    n_grains = np.array([len(a) for a in ages_list])
     H = build_source_endmembers()
 
     kf = KFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
     top1_all, top1_dom, mae, r2 = [], [], [], []
     for tr_idx, te_idx in kf.split(X):
-        pred = supervised_unmix(X[te_idx], H)
+        pred = supervised_unmix(X[te_idx], H, alpha=alpha, n_grains=n_grains[te_idx])
         r = report(true_w[te_idx], pred)
         top1_all.append(r["top1_accuracy"])
         top1_dom.append(r["top1_accuracy_dominant"])
@@ -183,7 +188,7 @@ def main() -> None:
     md.append(f"- α = {best_key[0]:.1f}, bandwidth = {best_key[1]:.1f} Ma → 平均 Top1_dom = {best_mean:.4f}\n")
     md.append(f"- 首跑设定 (α=0.5, bw=12 Ma) → 平均 Top1_dom = {np.mean(summary_2d[(0.5, 12.0)]):.4f}\n")
 
-    with open("第一篇_MG_DZ方法/sensitivity_summary.md", "w", encoding="utf-8") as f:
+    with open("sensitivity_summary.md", "w", encoding="utf-8") as f:
         f.writelines(md)
     print("\n写  sensitivity_summary.md")
 

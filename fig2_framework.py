@@ -98,10 +98,11 @@ l1_inner_w = LAYER_W - 2 * l1_pad
 sub_w_l1 = (l1_inner_w - 2 * 2) / 3
 sub_h_l1 = L1_h - 4 - 4
 sub_y_l1 = L1_y + 2
+# R1 revision: Layer 1 换为本文实际数据基座(原为 MATG 时代 facies/FAIR 内容)
 for i, text in enumerate([
-    "Shared facies\nontology\n(Walker, Miall,\nCatuneanu)",
-    "Harmonized\nchronostratigraphic\nmapping\n(ICS-anchored)",
-    "FAIR metadata\nwith explicit\nuncertainty\ndescriptors",
+    "Detrital-zircon\nage data\n(100–300 grains\nper sample)",
+    "Common age grid\n+ KDE representation\n(bandwidth 8–20 Ma)",
+    "Endmember matrix H\nfrom geological\ncontext (K = 3)",
 ]):
     x = LAYER_LEFT + l1_pad + i * (sub_w_l1 + 2)
     draw_simple_subbox(x, sub_y_l1, sub_w_l1, sub_h_l1, text, OKABE["sky"])
@@ -109,7 +110,7 @@ for i, text in enumerate([
 # ============ Layer 2 ============
 draw_layer_envelope(
     L2_y, L2_h, OKABE["green"], OKABE_LIGHT["green"],
-    "  LAYER 2   Methods (technical core; Eqs. 6.1 to 6.4)",
+    "  LAYER 2   Methods (technical core; Eqs. 1 to 6)",
 )
 l2_pad_x = 3
 l2_inner_w = LAYER_W - 2 * l2_pad_x
@@ -118,24 +119,26 @@ header_h_l2 = 4
 inner_h_l2 = L2_h - header_h_l2 - 2 * 2 - 3
 sub_h_l2 = inner_h_l2 / 2
 
+# R1 revision: 四框对齐稿件 Eq.1-6(原 "6.1-6.4" 编号与 physics-informed surrogate/
+# uncertainty-aware 幽灵公式均为 MATG 旧稿残留, 正文并无对应内容 — X2)
 texts_l2 = [
     # top row
     [
-        ("Unified forward model",
-         r"$d = F(\theta) + \varepsilon$",
-         "Eq. (6.1)"),
-        ("Joint multi-modal likelihood",
-         r"$p(d\,|\,\theta) = \prod_k p(d_k\,|\,\theta)$",
-         "Eq. (6.2)"),
+        ("Forward operator",
+         r"$d = wH + \varepsilon$",
+         "Eq. (1)"),
+        ("Grain-level likelihood",
+         r"$p(a\,|\,w) = \sum_k w_k\, h_k(a)$",
+         "Eq. (2)"),
     ],
     # bottom row
     [
-        ("Physics-informed surrogate",
-         r"$\mathcal{L}(\psi) = \|N - F\|^2 + \lambda\,\mathcal{L}_{\mathrm{phys}}$",
-         "Eq. (6.3)"),
-        ("Uncertainty-aware inversion",
-         r"$p(\theta\,|\,d) \propto p(d\,|\,N)\,p(\theta)$",
-         "Eq. (6.4)"),
+        ("Physical constraints",
+         r"$w_k \geq 0,\;\; \sum_k w_k = 1$",
+         "Eq. (3)"),
+        ("Dirichlet MAP inversion",
+         r"$p(w\,|\,x) \propto p(x\,|\,w)\,p(w)$",
+         "Eqs. (4)–(6)"),
     ],
 ]
 for row_i, row in enumerate(texts_l2):
@@ -159,17 +162,18 @@ for row_i, row in enumerate(texts_l2):
 # ============ Layer 3 ============
 draw_layer_envelope(
     L3_y, L3_h, OKABE["orange"], OKABE_LIGHT["orange"],
-    "  LAYER 3   Validated case studies",
+    "  LAYER 3   Benchmarks and case study",
 )
 l3_pad = 2
 l3_inner_w = LAYER_W - 2 * l3_pad
 sub_w_l3 = (l3_inner_w - 2 * 2) / 3
 sub_h_l3 = L3_h - 4 - 4
 sub_y_l3 = L3_y + 2
+# R1 revision: Layer 3 对齐稿件实际验证内容(Sect. 4/5/6)
 for i, text in enumerate([
-    "NE Asia\nCretaceous basins\n(Sect. 5.4)",
-    "Independent constraints:\nthermochronology, palaeomag,\nseismic reflection",
-    "Posterior predictive\nchecks on\nheld-out data",
+    "Cross-validated\nsynthetic benchmarks\n(Sect. 4)",
+    "75-configuration\nsensitivity scan\n(Sect. 5)",
+    "Literature-calibrated\nK1 scenarios + MCMC\ncheck (Sect. 6)",
 ]):
     x = LAYER_LEFT + l3_pad + i * (sub_w_l3 + 2)
     draw_simple_subbox(x, sub_y_l3, sub_w_l3, sub_h_l3, text, OKABE["orange"])

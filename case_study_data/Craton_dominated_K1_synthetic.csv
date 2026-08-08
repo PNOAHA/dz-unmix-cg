@@ -1,13 +1,13 @@
-# sample_name: NCC_NorthMargin_K1
-# label: 华北克拉通北缘 K1 沉积
-# lit_source: Meng F 2024; Meng 2022
+# sample_name: Craton_dominated_K1_synthetic
+# label: 克拉通主导合成端元 (K1)
+# lit_source: synthetic end-member (no literature anchor)
 # true_w_S1_arc: 0.10
 # true_w_S2_CAOB: 0.30
 # true_w_S3_NCC: 0.60
 # n_grains: 221
 # noise_pct: 0.05
 # seed: 4004
-# note: literature-grounded synthetic (per Wang 2016 / Guo 2018 / Meng 2024 etc.)
+# note: semi-synthetic scenario; three basin scenarios literature-calibrated per manuscript Section 6.3, fourth is a synthetic end-member (R1 revision 2026-08)
 age_Ma
 1617.508
 1939.543

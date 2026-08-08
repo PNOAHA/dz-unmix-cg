@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite both the paper (preferred-citation)
+  and the archived dataset.
+type: software
+title: >-
+  dz-unmix-cg: Detrital-zircon provenance unmixing with supervised NMF —
+  supplementary code and data
+version: 1.1.0
+date-released: "2026-08-08"
+license: MIT
+repository-code: "https://github.com/PNOAHA/dz-unmix-cg"
+doi: 10.5281/zenodo.20371892
+authors:
+  - family-names: Pan
+    given-names: Lujia
+    orcid: "https://orcid.org/0009-0004-2103-0193"
+    affiliation: >-
+      School of Mathematical Sciences, Hebei Normal University,
+      Shijiazhuang, China
+preferred-citation:
+  type: article
+  title: >-
+    Detrital-Zircon Provenance Unmixing with Supervised NMF: A Forward
+    Modelling Framework with Synthetic Benchmarks and Literature-Calibrated
+    Illustrations from Cretaceous Basins of Northeast Asia
+  authors:
+    - family-names: Pan
+      given-names: Lujia
+      orcid: "https://orcid.org/0009-0004-2103-0193"
+  journal: Computers & Geosciences
+  year: 2026
+  notes: Manuscript in revision (CAGEO-D-26-00963)

@@ -21,7 +21,7 @@ Conventions vs Chinese version (fig_experiment_report.py):
   - Both .png (200 dpi for embedding) and .svg (vector, for Illustrator
     handoff if needed) are emitted
 
-Run: & "C:/Users/Administrator/miniconda3/python.exe" fig_paper_cg_figures_en.py
+Run: python fig_paper_cg_figures_en.py
 
 Chinese versions (Fig_R1_sources.png etc.) are preserved unchanged for the
 Chinese 实验报告 docx.

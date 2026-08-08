@@ -1,13 +1,13 @@
 # sample_name: Songliao_Yingcheng_K1
 # label: 松辽营城组 (K1)
-# lit_source: Wang PJ 2016 Geosci. Front.; Wang T 2022
+# lit_source: Wang et al. 2016 Earth-Sci. Rev.; Wang et al. 2022 Natl. Sci. Rev.; Feng & Graham 2023 Geosci. Front.
 # true_w_S1_arc: 0.70
 # true_w_S2_CAOB: 0.20
 # true_w_S3_NCC: 0.10
 # n_grains: 201
 # noise_pct: 0.05
 # seed: 1001
-# note: literature-grounded synthetic (per Wang 2016 / Guo 2018 / Meng 2024 etc.)
+# note: semi-synthetic scenario; three basin scenarios literature-calibrated per manuscript Section 6.3, fourth is a synthetic end-member (R1 revision 2026-08)
 age_Ma
 1893.305
 137.296

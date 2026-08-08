@@ -27,3 +27,6 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Manuscript-side working dir (never ship in the public repo)
+第一篇_MG_DZ方法/

@@ -20,11 +20,11 @@ demo 流程一字不改.
 输出:
   case_study_data/*.csv           — 4 个样品(每行一个锆石年龄, Ma)
   case_study_results.json         — 每样品的 KDE + 真权重 + 预测权重 + 解释一致性
-  Fig_CS_overview.png/.svg        — 4 样品综合图(KDE + 权重对比)
+  figures/Fig_CS_overview_en.png/.svg — 4 场景综合图(KDE + 权重对比, 稿件 Fig. 9)
 
 跑法:
   python qn2025106_cli.py case-study
-  # 或:& "C:/Users/Administrator/miniconda3/python.exe" case_study_demo.py
+  # 或:python case_study_demo.py
 
 作者: 潘路加 — 2026-05-12
 """
@@ -60,57 +60,65 @@ DATA_DIR.mkdir(exist_ok=True)
 # 说明字段提供文献来源 + 解释依据,装 docx 报告时直接引用
 # n_grains = 200 是 NE 亚 K1 锆石实测样品的典型颗粒数 (文献统计 100-300 颗)
 
+# R1 revision (2026-08): 引文按稿件 §6.3 修正映射(原 lit_source 期刊名有误且引文错位——
+# Guo 2018 是二连文章/Feng&Graham 2023 是松辽文章/Meng 2024 是海拉尔文章);
+# 第四样本改述为合成对照端元(无文献锚点), label_en 供英文稿件图用.
 LITERATURE_SAMPLES = [
     {
         "name":        "Songliao_Yingcheng_K1",
         "label":       "松辽营城组 (K1)",
+        "label_en":    "Songliao Yingcheng K1",
         "weights":     (0.70, 0.20, 0.10),
         "n_grains":    200,
         "noise_pct":   0.05,
         "seed":        1001,
-        "lit_source":  "Wang PJ 2016 Geosci. Front.; Wang T 2022",
+        "lit_source":  "Wang et al. 2016 Earth-Sci. Rev.; Wang et al. 2022 Natl. Sci. Rev.; Feng & Graham 2023 Geosci. Front.",
         "interpretation": (
             "K1 弧岩浆活动强盛期,大兴安岭东缘火山弧 (~130 Ma) 是主要碎屑供应源 (~70%); "
-            "副源为 CAOB 古生代基底 (~20%) 与少量华北克拉通古老物源 (~10%)."
+            "副源为 CAOB 古生代基底 (~20%) 与少量克拉通古老物源 (~10%)."
         ),
     },
     {
         "name":        "Hailar_Damoguaihe_K1",
         "label":       "海拉尔大磨拐河组 (K1)",
+        "label_en":    "Hailar Damoguaihe K1",
         "weights":     (0.60, 0.30, 0.10),
         "n_grains":    250,
         "noise_pct":   0.05,
         "seed":        2002,
-        "lit_source":  "Guo ZX 2018 GSAB; Li ZQ 2021 Tectonophysics",
+        "lit_source":  "A et al. 2013 Cretac. Res.; Meng et al. 2024 PLoS ONE",
         "interpretation": (
-            "海拉尔盆地 K1 沉积以邻近大兴安岭中生代弧岩浆为主源 (~60%), "
-            "中亚造山带古生代基底贡献中等 (~30%), 少量克拉通古老成分 (~10%)."
+            "海拉尔实测锆石谱以大兴安岭弧岩浆为主源、CAOB 古生代基底为次 (A 2013; Meng 2024); "
+            "S3 少量克拉通分量为覆盖权重单纯形而设, 非实测(实测谱无前寒武纪组分)."
         ),
     },
     {
         "name":        "Erlian_Bayanhua_K1",
         "label":       "二连巴音花组 (K1)",
+        "label_en":    "Erlian Bayanhua K1",
         "weights":     (0.40, 0.40, 0.20),
         "n_grains":    180,
         "noise_pct":   0.05,
         "seed":        3003,
-        "lit_source":  "Meng QR 2003 Tectonophysics; Feng 2023",
+        "lit_source":  "Meng et al. 2003 Basin Res.; Guo et al. 2018 J. Asian Earth Sci.; Yu et al. 2025 J. Earth Sci.",
         "interpretation": (
-            "二连盆地距 CAOB 古生代基底更近,中生代弧 (~40%) 与古生代基底 (~40%) "
-            "几乎平分,加上 ~20% 的克拉通古老物源贡献."
+            "二连盆地距 CAOB 古生代基底更近,中生代弧 (~40%) 与古生代基底 (~40%) 几乎平分, "
+            "加 ~20% 克拉通贡献; 注意 Yu et al. 2025 实测西二连谱以 CAOB 250–270 Ma 为主峰, "
+            "校准标签本身在此区间有不确定性(稿件 §6.3)."
         ),
     },
     {
-        "name":        "NCC_NorthMargin_K1",
-        "label":       "华北克拉通北缘 K1 沉积",
+        "name":        "Craton_dominated_K1_synthetic",
+        "label":       "克拉通主导合成端元 (K1)",
+        "label_en":    "Craton-dominated K1 (synthetic)",
         "weights":     (0.10, 0.30, 0.60),
         "n_grains":    220,
         "noise_pct":   0.05,
         "seed":        4004,
-        "lit_source":  "Meng F 2024; Meng 2022",
+        "lit_source":  "synthetic end-member (no literature anchor)",
         "interpretation": (
-            "靠近 NCC 北缘的 K1 沉积,以克拉通古老物源为主 (~60%), 次为 CAOB 古生代 (~30%), "
-            "弧岩浆贡献最少 (~10%) — 与盆-山耦合距离的预期一致."
+            "为覆盖 S3 主导权重区构造的合成对照端元 — 对应'近克拉通基底、远弧'的几何预期, "
+            "不锚定任何实测盆地(稿件 §6.1/D5 口径)."
         ),
     },
 ]
@@ -195,7 +203,7 @@ def generate_literature_csvs(force: bool = False) -> list[Path]:
             "n_grains":         len(ages),
             "noise_pct":        cfg["noise_pct"],
             "seed":             cfg["seed"],
-            "note":             "literature-grounded synthetic (per Wang 2016 / Guo 2018 / Meng 2024 etc.)",
+            "note":             "semi-synthetic scenario; three basin scenarios literature-calibrated per manuscript Section 6.3, fourth is a synthetic end-member (R1 revision 2026-08)",
         }
         write_zircon_csv(ages, path, sample_name=cfg["name"], metadata=meta)
     return paths
@@ -214,7 +222,8 @@ def case_study_run() -> dict:
     for cfg, path in zip(LITERATURE_SAMPLES, paths):
         ages, meta = load_zircon_csv(path)
         x = kde_density(ages).reshape(1, -1)
-        pred_w = supervised_unmix(x, H)[0]
+        # R1 revision: MAP 估计器(Dirichlet α=0.5 先验), 与稿件 Table 3 口径一致
+        pred_w = supervised_unmix(x, H, alpha=0.5, n_grains=len(ages))[0]
         true_w = np.array(cfg["weights"], dtype=float)
 
         argmax_true = int(np.argmax(true_w))
@@ -244,7 +253,8 @@ def case_study_run() -> dict:
 
     summary = {
         "experiment":          "QN2025106-IND4-CaseStudy-NEAsia-K1",
-        "date":                "2026-05-12",
+        "date":                "2026-08-06 (R1 revision: MAP estimator, alpha=0.5)",
+        "estimator":           "supervised MAP (Dirichlet prior, alpha=0.5)",
         "n_samples":           n,
         "samples":             results,
         "overall_top1_match":  top1_acc,
@@ -259,13 +269,16 @@ def case_study_run() -> dict:
 # Multi-panel figure
 # ----------------------------------------------------------------------------
 
-def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "第一篇_MG_DZ方法" / "Fig_CS_overview.png") -> Path:
-    """4 行 2 列大图: 每个样品一行,左 KDE+endmember,右权重柱状图对比"""
-    fig, axes = plt.subplots(4, 2, figsize=(11.5, 11.8), dpi=140,
+def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "figures" / "Fig_CS_overview_en.png") -> Path:
+    """R1 revision: 英文期刊版(稿件新 Fig. 8) — 4 行 2 列, 左 KDE+endmember, 右 target vs MAP.
+    无总标题(caption 在稿件里), serif 字体, Okabe-Ito 色板."""
+    from matplotlib import rcParams as _rc
+    _rc['font.family'] = 'serif'
+    _rc['font.serif'] = ['DejaVu Serif', 'Liberation Serif', 'Times New Roman']
+    fig, axes = plt.subplots(4, 2, figsize=(10.0, 10.4), dpi=300,
                              gridspec_kw={"width_ratios": [1.6, 1.0]})
     H = build_source_endmembers()
-    src_colors = ['#D62728', '#1F77B4', '#2CA02C']
-    src_labels = ['S1 弧岩浆\n(~130 Ma)', 'S2 CAOB\n(~280 Ma)', 'S3 NCC 古老\n(~1900 Ma)']
+    src_colors = ['#D55E00', '#0072B2', '#009E73']   # Okabe-Ito
 
     for i, r in enumerate(summary["samples"]):
         cfg = LITERATURE_SAMPLES[i]
@@ -275,16 +288,20 @@ def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "第一篇_MG_
 
         # ---- left: KDE + endmembers ----
         ax = axes[i, 0]
-        for h, c in zip(H, src_colors):
+        for h, c, lbl in zip(H, src_colors, ['S1 arc', 'S2 CAOB', 'S3 craton']):
             ax.fill_between(T_GRID, 0, h * d.max() / h.max() * 0.4,
-                            color=c, alpha=0.13, zorder=1)
-        ax.plot(T_GRID, d, color='black', lw=2.0, zorder=3, label='观测 KDE')
-        ax.set_xlabel('U-Pb 年龄 (Ma)')
-        ax.set_ylabel('归一化密度')
+                            color=c, alpha=0.15, zorder=1,
+                            label=lbl if i == 0 else None)
+        ax.plot(T_GRID, d, color='black', lw=1.8, zorder=3,
+                label='Sample KDE' if i == 0 else None)
+        if i == 3:
+            ax.set_xlabel('U–Pb age (Ma)')
+        ax.set_ylabel('Density (Ma$^{-1}$)')
         ax.set_xlim(50, 2500)
-        ax.set_title(f"{r['label']}  (n = {r['n_grains']} 颗;{r['lit_source']})",
+        ax.set_title(f"{cfg['label_en']}  (n = {r['n_grains']})",
                      fontsize=10, loc='left')
-        ax.legend(loc='upper right', fontsize=8)
+        if i == 0:
+            ax.legend(loc='upper right', fontsize=8, frameon=False, ncol=2)
         ax.grid(alpha=0.25)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
@@ -295,19 +312,22 @@ def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "第一篇_MG_
         bar_w = 0.36
         true_w = np.array([r["true_w"]["S1_arc"], r["true_w"]["S2_CAOB"], r["true_w"]["S3_NCC"]])
         pred_w = np.array([r["pred_w"]["S1_arc"], r["pred_w"]["S2_CAOB"], r["pred_w"]["S3_NCC"]])
-        b1 = ax2.bar(x - bar_w/2, true_w, bar_w, color=src_colors, alpha=0.45, label='文献预期', edgecolor='black', linewidth=0.5)
-        b2 = ax2.bar(x + bar_w/2, pred_w, bar_w, color=src_colors, alpha=1.0,  label='NMF 预测', edgecolor='black', linewidth=0.6)
+        b1 = ax2.bar(x - bar_w/2, true_w, bar_w, color=src_colors, alpha=0.40,
+                     label='Target' if i == 0 else None, edgecolor='black', linewidth=0.5)
+        b2 = ax2.bar(x + bar_w/2, pred_w, bar_w, color=src_colors, alpha=1.0,
+                     label='MAP prediction' if i == 0 else None, edgecolor='black', linewidth=0.6)
         ax2.set_xticks(x)
         ax2.set_xticklabels(['S1', 'S2', 'S3'])
         ax2.set_ylim(0, 1.0)
-        ax2.set_ylabel('混合权重')
-        match = "✓" if r["top1_match"] else "✗"
-        ax2.set_title(f"主源 {match}  MAE = {r['weight_MAE']:.3f}", fontsize=10, loc='left')
-        ax2.legend(loc='upper right', fontsize=8)
+        ax2.set_ylabel('Mixing weight')
+        match = "match" if r["top1_match"] else "mismatch"
+        ax2.set_title(f"Dominant source: {match};  MAE = {r['weight_MAE']:.3f}",
+                      fontsize=10, loc='left')
+        if i == 0:
+            ax2.legend(loc='upper right', fontsize=8, frameon=False)
         ax2.grid(axis='y', alpha=0.3)
         ax2.spines['top'].set_visible(False)
         ax2.spines['right'].set_visible(False)
-        # 在每根柱上注数字
         for bb, v in zip(b1, true_w):
             ax2.text(bb.get_x() + bb.get_width()/2, v + 0.018,
                      f'{v:.2f}', ha='center', fontsize=7, color='#555555')
@@ -315,13 +335,8 @@ def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "第一篇_MG_
             ax2.text(bb.get_x() + bb.get_width()/2, v + 0.018,
                      f'{v:.2f}', ha='center', fontsize=7, fontweight='bold')
 
-    fig.suptitle(
-        f"图 CS  NE 亚 K1 锆石 4 样品物源解混 case study  "
-        f"(Top-1 match = {summary['overall_top1_match']*100:.0f}%;权重 MAE = {summary['overall_weight_MAE']:.3f})",
-        fontsize=13, fontweight='bold', y=0.995,
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.985))
-    fig.savefig(fig_path, dpi=200, bbox_inches='tight')
+    fig.tight_layout()
+    fig.savefig(fig_path, dpi=300, bbox_inches='tight')
     svg_path = fig_path.with_suffix('.svg')
     fig.savefig(svg_path, bbox_inches='tight')
     plt.close(fig)

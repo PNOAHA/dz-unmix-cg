@@ -1,9 +1,10 @@
 {
   "experiment": "QN2025106-IND3-DZ-Unmixing",
-  "date": "2026-05-12",
+  "date": "2026-08-06 (R1 revision: MAP estimator)",
   "seed": 42,
   "n_samples": 1000,
-  "dirichlet_alpha": 0.5,
+  "data_dirichlet_alpha": 0.5,
+  "estimator": "supervised MAP (Dirichlet prior, alpha=0.5)",
   "n_sources": 3,
   "sources": [
     {
@@ -49,7 +50,7 @@
       0.9832402234636871
     ]
   },
-  "cv_5fold_supervised_NMF": {
+  "cv_5fold_supervised_NMF_ML": {
     "top1_mean": 0.9709999999999999,
     "top1_std": 0.0037416573867739447,
     "top1_dom_mean": 0.9897118935279929,
@@ -58,6 +59,30 @@
     "MAE_std": 0.000750865735292866,
     "R2_mean": 0.9913481284266764,
     "R2_std": 0.0008358463315427024,
+    "per_fold_top1": [
+      0.975,
+      0.975,
+      0.97,
+      0.965,
+      0.97
+    ],
+    "per_fold_top1_dominant": [
+      0.9941176470588236,
+      0.9827586206896551,
+      0.9885057471264368,
+      0.9887640449438202,
+      0.994413407821229
+    ]
+  },
+  "cv_5fold_supervised_NMF_MAP": {
+    "top1_mean": 0.9709999999999999,
+    "top1_std": 0.0037416573867739447,
+    "top1_dom_mean": 0.9897118935279929,
+    "top1_dom_std": 0.004294557254684136,
+    "MAE_mean": 0.02047103218051536,
+    "MAE_std": 0.0008632186202815433,
+    "R2_mean": 0.9911556397501702,
+    "R2_std": 0.0009032904920054703,
     "per_fold_top1": [
       0.975,
       0.975,
