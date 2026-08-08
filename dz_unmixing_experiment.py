@@ -187,6 +187,29 @@ def predict_weights(X: np.ndarray, nmf: NMF) -> np.ndarray:
 #     文献参考: Sundell & Saylor 2017 G3 / Vermeesch 2018 IsoplotR
 # ----------------------------------------------------------------------------
 
+def analysis_grid(
+    ages: np.ndarray,
+    base: np.ndarray = T_GRID,
+    pad: float = 200.0,
+) -> np.ndarray:
+    """返回一个覆盖 ages 全部支撑的分析网格.
+
+    ⚠ 离散化网格必须覆盖数据: 落在网格外的颗粒对 KDE 的贡献 ~0, 随后密度又被
+    重新归一化, 等于把这些颗粒静默丢弃并放大其余颗粒的权重 —— 点估计会因此
+    系统性偏离精确的颗粒级后验(与端元是否完备无关, 纯属离散化伪影)。
+    合成实验的源区全部落在默认网格内, 故 base 不变; 实测样品用本函数扩边。
+    """
+    step = float(base[1] - base[0])
+    lo, hi = float(base[0]), float(base[-1])
+    if np.max(ages) > hi:                    # 仅在数据越界时才扩边
+        hi = float(np.ceil((np.max(ages) + pad) / step) * step)
+    if np.min(ages) < lo:
+        lo = max(step, float(np.floor((np.min(ages) - pad) / step) * step))
+    if lo == base[0] and hi == base[-1]:
+        return base
+    return np.arange(lo, hi + 1e-9, step)
+
+
 def build_source_endmembers(
     sources: List[Source] = DEFAULT_SOURCES,
     t_grid: np.ndarray = T_GRID,
@@ -240,7 +263,12 @@ def supervised_unmix(
     n, _ = X.shape
     k = H.shape[0]
     rng = np.random.default_rng(seed)
-    eps = 1e-10
+    # 数值地板. ⚠ 必须远小于任何有意义的模型密度: 在行归一化网格上, 库无端元
+    # 覆盖的年龄区间里 (wh̃)_j 可低至 1e-12 量级, 若地板取 1e-10 就会充当一个
+    # 隐式"背景成分", 把库解释不了的观测质量吸收掉, 从而压低相应端元的权重
+    # (2026-08-08 复审实测: 该地板会让实测样品的点估计偏离精确颗粒级后验).
+    # 合成基准对此不敏感(MAE/R² 逐位不变), 实测样品敏感 —— 故取机器最小正数。
+    eps = np.finfo(float).tiny
 
     if alpha is None:
         # ---------- ML 路径: 与 v1.0 完全一致(逐位可复现) ----------

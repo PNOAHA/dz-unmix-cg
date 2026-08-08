@@ -16,11 +16,11 @@
         "S3_NCC": 0.1
       },
       "pred_w": {
-        "S1_arc": 0.7123519375237913,
-        "S2_CAOB": 0.1748659650067009,
-        "S3_NCC": 0.11278209746950778
+        "S1_arc": 0.7123519336057479,
+        "S2_CAOB": 0.1748659601710618,
+        "S3_NCC": 0.11278210622319025
       },
-      "weight_MAE": 0.016756023328866086,
+      "weight_MAE": 0.016756026552625466,
       "argmax_true_source": "S1_arc",
       "argmax_pred_source": "S1_arc",
       "top1_match": true
@@ -37,11 +37,11 @@
         "S3_NCC": 0.1
       },
       "pred_w": {
-        "S1_arc": 0.5357075536677468,
-        "S2_CAOB": 0.3701040501361268,
-        "S3_NCC": 0.09418839619612637
+        "S1_arc": 0.5357075506014164,
+        "S2_CAOB": 0.37010404234894945,
+        "S3_NCC": 0.09418840704963419
       },
-      "weight_MAE": 0.046736033424084535,
+      "weight_MAE": 0.046736028232632953,
       "argmax_true_source": "S1_arc",
       "argmax_pred_source": "S1_arc",
       "top1_match": true
@@ -58,11 +58,11 @@
         "S3_NCC": 0.2
       },
       "pred_w": {
-        "S1_arc": 0.3142995778377496,
-        "S2_CAOB": 0.4489315821343827,
-        "S3_NCC": 0.23676884002786763
+        "S1_arc": 0.31429958214959997,
+        "S2_CAOB": 0.4489315759918358,
+        "S3_NCC": 0.23676884185856414
       },
-      "weight_MAE": 0.057133614774833585,
+      "weight_MAE": 0.05713361190026666,
       "argmax_true_source": "S1_arc",
       "argmax_pred_source": "S2_CAOB",
       "top1_match": false
@@ -79,18 +79,18 @@
         "S3_NCC": 0.6
       },
       "pred_w": {
-        "S1_arc": 0.10702471043915168,
-        "S2_CAOB": 0.28477345801221604,
-        "S3_NCC": 0.6082018315486323
+        "S1_arc": 0.10702484101651097,
+        "S2_CAOB": 0.28477337296234656,
+        "S3_NCC": 0.6082017860211424
       },
-      "weight_MAE": 0.010151027991855974,
+      "weight_MAE": 0.010151084691768933,
       "argmax_true_source": "S3_NCC",
       "argmax_pred_source": "S3_NCC",
       "top1_match": true
     }
   ],
   "overall_top1_match": 0.75,
-  "overall_weight_MAE": 0.03269417487991005,
+  "overall_weight_MAE": 0.0326941878443235,
   "data_provenance": "literature-grounded synthetic per Wang 2016 / Guo 2018 / Meng 2024 etc.",
   "note": "User may replace case_study_data/*.csv with real measured zircon data; pipeline unchanged."
 }

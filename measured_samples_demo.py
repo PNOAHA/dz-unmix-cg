@@ -13,7 +13,7 @@ R1 revision — 实测样本应用演示 (稿件新 §6.5; R2 major #6 / D1乙)
 跑法: python measured_samples_demo.py
 输出: measured_samples_results.json + figures/Fig_measured.png/.svg
 
-作者: 潘路加 — 2026-08-07
+作者: 潘路加 — 2026-08-07 (2026-08-08: 分析网格按数据扩边)
 """
 
 import json
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 from matplotlib import rcParams
 
 from dz_unmixing_experiment import (
-    DEFAULT_SOURCES, T_GRID, kde_density,
+    DEFAULT_SOURCES, T_GRID, kde_density, analysis_grid,
     build_source_endmembers, supervised_unmix,
 )
 from case_study_demo import load_zircon_csv
@@ -54,8 +54,16 @@ SAMPLES = [
 def analyse(path: Path, seed: int = 20260807) -> dict:
     ages, meta = load_zircon_csv(path)
     n = len(ages)
-    H = build_source_endmembers()
-    x = kde_density(ages).reshape(1, -1)
+    # 分析网格按数据扩边: 实测样品可含老于默认网格上限的颗粒(Songliao 有 38 颗
+    # >2500 Ma), 若沿用默认网格, 这些颗粒对 KDE 贡献 ~0 且密度被重新归一化,
+    # 点估计会偏离精确颗粒级后验 —— 纯离散化伪影, 非端元错设信号。
+    grid = analysis_grid(ages)
+    n_beyond = int(np.sum(ages > T_GRID[-1]))
+    if n_beyond:
+        print(f"    [grid] {n_beyond} grain(s) beyond the default grid; "
+              f"analysis grid extended to {grid[-1]:.0f} Ma")
+    H = build_source_endmembers(t_grid=grid)
+    x = kde_density(ages, t_grid=grid).reshape(1, -1)
     w_map = supervised_unmix(x, H, alpha=ALPHA, n_grains=n)[0]
 
     log_target = make_log_target(ages, ALPHA)
@@ -88,22 +96,22 @@ def plot_figure(results: list) -> Path:
                              dpi=300, gridspec_kw={"width_ratios": [1.6, 1.0]})
     if len(results) == 1:
         axes = axes[None, :]
-    H = build_source_endmembers()
-
     for i, (r, cfg) in enumerate(zip(results, SAMPLES)):
         ages = r["_ages"]
-        d = kde_density(ages)
+        grid = analysis_grid(ages)
+        H = build_source_endmembers(t_grid=grid)
+        d = kde_density(ages, t_grid=grid)
         ax = axes[i, 0]
         for h, c, lbl in zip(H, SRC_COLORS, SRC_NAMES):
-            ax.fill_between(T_GRID, 0, h * d.max() / h.max() * 0.4,
+            ax.fill_between(grid, 0, h * d.max() / h.max() * 0.4,
                             color=c, alpha=0.15, zorder=1,
                             label=lbl if i == 0 else None)
-        ax.plot(T_GRID, d, color='black', lw=1.8, zorder=3,
+        ax.plot(grid, d, color='black', lw=1.8, zorder=3,
                 label='Measured KDE' if i == 0 else None)
         if i == len(results) - 1:
             ax.set_xlabel('U–Pb age (Ma)')
         ax.set_ylabel('Density (Ma$^{-1}$)')
-        ax.set_xlim(50, 2500)
+        ax.set_xlim(50, grid[-1])
         ax.set_title(f"{cfg['label_en']}  (n = {r['n_grains']})",
                      fontsize=10, loc='left')
         if i == 0:
@@ -117,7 +125,7 @@ def plot_figure(results: list) -> Path:
         w = r["map"]; lo = r["ci95_lo"]; hi = r["ci95_hi"]
         med = r["posterior_median"]
         ax2.bar(xs, w, 0.55, color=SRC_COLORS, edgecolor='black', lw=0.6)
-        # CI 独立画(实测数据下 MAP 可落在 CI 外——KDE-EM vs 颗粒级后验的偏移信号)
+        # CI 独立画于柱右侧, 便于与 MAP 柱高直接比对
         for k in range(3):
             ax2.vlines(xs[k] + 0.36, lo[k], hi[k], color='#1A1A1A', lw=1.6)
             ax2.hlines(med[k], xs[k] + 0.30, xs[k] + 0.42, color='#1A1A1A', lw=1.2)
@@ -159,7 +167,7 @@ def main():
     out = [{k: v for k, v in r.items() if not k.startswith('_')} for r in results]
     with open("measured_samples_results.json", "w", encoding="utf-8") as f:
         json.dump({"experiment": "R1-revision-measured-samples",
-                   "date": "2026-08-07", "alpha": ALPHA,
+                   "date": "2026-08-08", "alpha": ALPHA,
                    "note": "illustration on published measured composites; no independent quantitative ground truth",
                    "samples": out}, f, ensure_ascii=False, indent=2)
     print("写  measured_samples_results.json")

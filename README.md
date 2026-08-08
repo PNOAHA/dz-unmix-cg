@@ -13,7 +13,7 @@ The primary distribution channel is this public GitHub repository — anonymousl
 
 > Pan, L. (2026). *Detrital-zircon provenance unmixing with supervised NMF — supplementary code and data.* Zenodo. https://doi.org/10.5281/zenodo.20371891 (concept DOI; resolves to the latest archived version)
 
-**Release v1.1.2 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. This release further adds grain-level MCMC posterior verification, an eight-condition robustness matrix (including multimodal endmembers), sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included). Since v1.1.1 the map-drawing primitives (geo_primitives.py) are vendored so a fresh clone is fully self-contained; v1.1.2 aligns the endmember colours across Figs. 7–9 and tidies archival comments.
+**Release v1.1.3 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. This release further adds grain-level MCMC posterior verification, an eight-condition robustness matrix (including multimodal endmembers), sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included). Since v1.1.1 the map-drawing primitives (geo_primitives.py) are vendored so a fresh clone is fully self-contained; v1.1.3 fixes two numerical defects that affected measured (not synthetic) samples: the analysis grid is now set from the data rather than fixed at the synthetic 50–2,500 Ma range, and the update floor no longer acts as an implicit background component.
 
 ## What is in here
 
@@ -110,7 +110,7 @@ All experiments are seed-deterministic: re-running reproduces the manuscript num
 | Four-scenario case study: dominant-source recovery | 3 of 4 (overall MAE 0.033) | §6 Table 3 |
 | MCMC verification: MAP within 95% credible intervals | all scenarios | §6.4 Fig. 10 |
 | Measured Erlian composite (Yu et al., 2025) | ŵ = (0.01, 0.89, 0.10) | §6.5 Fig. 11 |
-| Recommended default | α = 1.0, bandwidth = 12 Ma | §5.4 |
+| Default configuration | α = 0.5, bandwidth = 12 Ma | §5.4 |
 
 ## Citing this work
 

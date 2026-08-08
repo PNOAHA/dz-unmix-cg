@@ -194,3 +194,36 @@ class TestMetrics(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestAnalysisGrid(unittest.TestCase):
+    """回归测试: 分析网格必须覆盖数据(2026-08-08 三轮复审发现的实测样品缺陷)."""
+
+    def test_grid_extends_beyond_default_when_needed(self):
+        from dz_unmixing_experiment import analysis_grid, T_GRID
+        ages = np.array([100.0, 1900.0, 2928.0])
+        grid = analysis_grid(ages)
+        self.assertGreater(grid[-1], T_GRID[-1])
+        self.assertGreaterEqual(grid[-1], ages.max())
+
+    def test_grid_unchanged_when_data_fit(self):
+        from dz_unmixing_experiment import analysis_grid, T_GRID
+        ages = np.array([130.0, 280.0, 1900.0])
+        self.assertIs(analysis_grid(ages), T_GRID)
+
+    def test_out_of_grid_grains_shift_the_point_estimate(self):
+        """截断网格会让点估计偏移 —— 这正是必须按数据设网格的原因."""
+        from dz_unmixing_experiment import (
+            analysis_grid, build_source_endmembers, kde_density,
+            supervised_unmix, T_GRID)
+        rng = np.random.default_rng(3)
+        ages = np.concatenate([rng.normal(280, 30, 200),
+                               rng.normal(2700, 60, 40)])   # 40 颗超默认网格
+        w_trunc = supervised_unmix(
+            kde_density(ages).reshape(1, -1), build_source_endmembers(),
+            alpha=0.5, n_grains=len(ages))[0]
+        g = analysis_grid(ages)
+        w_full = supervised_unmix(
+            kde_density(ages, t_grid=g).reshape(1, -1),
+            build_source_endmembers(t_grid=g), alpha=0.5, n_grains=len(ages))[0]
+        self.assertGreater(w_full[2], w_trunc[2] + 0.02)     # 太古宙权重被截断压低

@@ -263,7 +263,7 @@ def plot_figure(results: list[dict],
         ax2 = axes[i, 1]
         ppc_lo, ppc_hi, obs = r["_ppc"]
         ax2.fill_between(T_GRID, ppc_lo, ppc_hi, color='#999999', alpha=0.45,
-                         label='PPC 90% envelope', lw=0)
+                         label='PPC 90% band', lw=0)
         ax2.plot(T_GRID, obs, color='black', lw=1.6, label='Observed KDE')
         ax2.set_xlim(50, 2500)
         ax2.set_xlabel('U–Pb age (Ma)')
