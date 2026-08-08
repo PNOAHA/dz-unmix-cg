@@ -1,6 +1,6 @@
 # Detrital-Zircon Provenance Unmixing with Supervised NMF — Code Repository
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20371892.svg)](https://doi.org/10.5281/zenodo.20371892) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/downloads/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20371891.svg)](https://doi.org/10.5281/zenodo.20371891) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/downloads/)
 
 This repository contains the analysis and figure-generation scripts that underlie the paper:
 
@@ -11,9 +11,9 @@ This repository contains the analysis and figure-generation scripts that underli
 
 The primary distribution channel is this public GitHub repository — anonymously browsable and downloadable without registration. An archived snapshot is additionally deposited on Zenodo:
 
-> Pan, L. (2026). *Detrital-zircon provenance unmixing with supervised NMF — supplementary code and data.* Zenodo. https://doi.org/10.5281/zenodo.20371892
+> Pan, L. (2026). *Detrital-zircon provenance unmixing with supervised NMF — supplementary code and data.* Zenodo. https://doi.org/10.5281/zenodo.20371891 (concept DOI; resolves to the latest archived version)
 
-**Release v1.1 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. v1.1 further adds grain-level MCMC posterior verification, a seven-condition robustness matrix, sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included).
+**Release v1.1.1 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. This release further adds grain-level MCMC posterior verification, an eight-condition robustness matrix (including multimodal endmembers), sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included). v1.1.1 additionally vendors the map-drawing primitives (geo_primitives.py) so a fresh clone is fully self-contained.
 
 ## What is in here
 
@@ -28,7 +28,7 @@ The primary distribution channel is this public GitHub repository — anonymousl
 │   ├── qn2025106_cli.py              entry point: python qn2025106_cli.py all
 │   ├── dz_unmixing_experiment.py     core algorithm (supervised MAP-EM + unsupervised NMF)
 │   ├── sensitivity_scan.py           75-config sensitivity scan harness (Section 5)
-│   ├── robustness_experiments.py     seven-condition adverse-conditions matrix (Section 5.5)
+│   ├── robustness_experiments.py     eight-condition adverse-conditions matrix (Section 5.5)
 │   ├── case_study_demo.py            four literature-calibrated K1 scenarios (Section 6)
 │   ├── mcmc_validation.py            grain-level MCMC posterior verification (Section 6.4)
 │   ├── measured_samples_demo.py      measured-composite application (Section 6.5)
@@ -38,6 +38,7 @@ The primary distribution channel is this public GitHub repository — anonymousl
 │   ├── fig4_workflow.py              Fig. 3  end-to-end workflow
 │   ├── fig_paper_cg_figures_en.py    Figs. 4/5/8  heatmap, alpha effect, endmember KDEs
 │   ├── fig1_NEAsia_basemap.py        Fig. 7  NE Asia tectonic basemap
+│   ├── geo_primitives.py             vendored FGDC map-drawing primitives (used by fig1)
 │   ├── render_equations_cg.py        LaTeX equations → PNG (archival)
 │   ├── check_citations.py            in-text vs reference-list bidirectional audit
 │   └── polish_audit.py               language / discourse audit helper
@@ -133,7 +134,7 @@ If you use the code, data, or figures from this repository, please cite both the
                --- supplementary code and data},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.20371892}
+  doi       = {10.5281/zenodo.20371891}
 }
 ```
 

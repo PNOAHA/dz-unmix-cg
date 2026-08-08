@@ -12,7 +12,7 @@ Subcommands:
   sensitivity       75-configuration sensitivity scan (5 seeds x 3 alpha x 5 bw)
   case-study        four literature-calibrated K1 scenarios (Table 3)
   mcmc              grain-level MCMC posterior verification (Section 6.4)
-  robustness        seven-condition adverse-conditions matrix (Section 5.5)
+  robustness        eight-condition adverse-conditions matrix (Section 5.5)
   measured          measured-composite application (Section 6.5)
   bootstrap         sample-level bootstrap CIs + significance tests (Section 4.4)
   figures           regenerate all manuscript figures (Figs. 1-11) into figures/
@@ -90,8 +90,8 @@ def cmd_mcmc(args):
 
 
 def cmd_robustness(args):
-    """Seven-condition robustness matrix under adverse conditions (Section 5.5)"""
-    return _run_py("robustness_experiments.py", "robustness matrix (7 conditions)")
+    """Eight-condition robustness matrix under adverse conditions (Section 5.5)"""
+    return _run_py("robustness_experiments.py", "robustness matrix (8 conditions)")
 
 
 def cmd_measured(args):

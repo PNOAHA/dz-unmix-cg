@@ -24,7 +24,6 @@ History:
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -33,8 +32,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Polygon as MplPolygon
 import numpy as np
 
-SKILL_SCRIPTS = Path.home() / ".claude" / "skills" / "geo-figures" / "scripts"
-sys.path.insert(0, str(SKILL_SCRIPTS))
+# geo_primitives is vendored at the repository root (v1.1.1) so a fresh clone
+# is self-contained; no external toolkit path is required.
 from geo_primitives import (        # noqa: E402
     apply_journal_rcparams, geographic_aspect, chaikin_smooth,
     add_polygon_collection, label_polygons, polygon_centroid,
@@ -400,12 +399,16 @@ def main():
     fig = build_figure()
 
     if args.audit:
-        from layout_check import audit_figure
-        issues = audit_figure(fig, journal="GJ")
-        if issues:
-            for i in issues:
-                print("!! ", i)
-            print(f"-- {len(issues)} layout issue(s)")
+        try:
+            from layout_check import audit_figure
+        except ImportError:
+            print("-- layout_check not available (author-side tool); skipping --audit")
+        else:
+            issues = audit_figure(fig, journal="GJ")
+            if issues:
+                for i in issues:
+                    print("!! ", i)
+                print(f"-- {len(issues)} layout issue(s)")
 
     written = save_three_formats(fig, args.output_dir, args.stem)
     # Also save EPS for MG submission (Springer canonical for line art).

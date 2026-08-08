@@ -11,6 +11,8 @@ R1 点名的 adverse conditions 逐项量化(稿件新 §5.5):
   E5  分析误差    — 年龄乘性噪声 5% / 10% / 20%
   E6  无主导源+先验错设 — 数据 α ∈ {2, 8}(趋均匀), 估计器仍 α=0.5
   E7  再旋回      — 比例 ρ 的 S3 二次旋回颗粒混入, 量化 ŵ₃ 偏置
+  E8  多峰端元    — S3 换 1800+2500 Ma 等权双峰克拉通源(NCC 双峰谱);
+                   反演 H 分 matched(双峰行) / 单峰 1900 Ma 错设两变体
 
 协议: 每条件 300 合成样品 × 3 seeds; 除被扫参数外全部取基线
 (Δμ=150, δ=0, K=3, n~U(100,300), noise=5%, 数据 α=0.5, 估计器 MAP α=0.5)。
@@ -106,6 +108,45 @@ def run_condition(sources_true, sources_inv=None, alpha_data=0.5,
     out["top1_all"], out["top1_all_std"] = ms(top1a_l)
     if w3bias_l:
         out["w3_bias"], out["w3_bias_std"] = ms(w3bias_l)
+    return out
+
+
+def run_multimodal(matched=True, seeds=SEEDS):
+    """E8 — 多峰端元: S3 = 1800 + 2500 Ma 等权双峰克拉通源.
+
+    生成端用 4 分量源(S3 真值权重对半劈给两峰), 指标对 3 维真值评估.
+    matched=True: 反演 H 的 S3 行 = 双峰混合密度(两单峰行等权和, 仍单位面积);
+    matched=False: 反演仍用基线单峰 1900 Ma 行 —— 端元形状错设 stress."""
+    s4 = [Source("S1", 130.0, 15.0, "arc"), Source("S2", 280.0, 30.0, "CAOB"),
+          Source("S3a", 1800.0, 100.0, "craton"), Source("S3b", 2500.0, 100.0, "craton")]
+    H4 = build_source_endmembers(s4)
+    if matched:
+        H = np.vstack([H4[0], H4[1], 0.5 * (H4[2] + H4[3])])
+    else:
+        H = build_source_endmembers(BASE_SOURCES)
+
+    mae_l, top1d_l, top1a_l = [], [], []
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        true_w = rng.dirichlet(np.full(3, 0.5), size=N_SAMPLES)
+        gen_w = np.column_stack([true_w[:, 0], true_w[:, 1],
+                                 0.5 * true_w[:, 2], 0.5 * true_w[:, 2]])
+        ages_list = [generate_sample(w, sources=s4, rng=rng) for w in gen_w]
+        X = np.array([kde_density(a) for a in ages_list])
+        n_grains = np.array([len(a) for a in ages_list])
+        pred = supervised_unmix(X, H, alpha=ALPHA_EST, n_grains=n_grains)
+        mae_l.append(float(np.mean(np.abs(true_w - pred))))
+        dom = np.max(true_w, axis=1) >= 0.5
+        hit = np.argmax(true_w, axis=1) == np.argmax(pred, axis=1)
+        top1d_l.append(float(np.mean(hit[dom])) if dom.any() else np.nan)
+        top1a_l.append(float(np.mean(hit)))
+
+    def ms(v):
+        return float(np.nanmean(v)), float(np.nanstd(v))
+    out = {}
+    out["mae"], out["mae_std"] = ms(mae_l)
+    out["top1_dom"], out["top1_dom_std"] = ms(top1d_l)
+    out["top1_all"], out["top1_all_std"] = ms(top1a_l)
     return out
 
 
@@ -208,9 +249,18 @@ def main():
         R["E7_recycle"].append(r)
         print(f"  ρ={rho:.1f}  MAE={r['mae']:.4f}  w3_bias={r['w3_bias']:+.4f}")
 
+    # E8 — 多峰端元(matched 双峰 H / 单峰 1900 Ma 错设 H)
+    print("[E8 multimodal endmember]")
+    R["E8_multimodal"] = {
+        "matched": run_multimodal(matched=True),
+        "unimodal_H": run_multimodal(matched=False),
+    }
+    print("  matched    MAE={mae:.4f}  Top1dom={top1_dom:.3f}".format(**R["E8_multimodal"]["matched"]))
+    print("  unimodal_H MAE={mae:.4f}  Top1dom={top1_dom:.3f}".format(**R["E8_multimodal"]["unimodal_H"]))
+
     with open("robustness_results.json", "w", encoding="utf-8") as f:
         json.dump({"experiment": "R1-revision-robustness-matrix",
-                   "date": "2026-08-07", "n_samples": N_SAMPLES,
+                   "date": "2026-08-08", "n_samples": N_SAMPLES,
                    "seeds": list(SEEDS), "alpha_est": ALPHA_EST,
                    "results": R}, f, ensure_ascii=False, indent=2)
     print("写  robustness_results.json")
