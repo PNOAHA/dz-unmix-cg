@@ -1,5 +1,5 @@
 """Fig 3 — Schematic of the supervised forward operator F(w) = wH + ε (Eq. 1).
-R1 revision: 原图画的是 MATG 旧稿的广义反演(θ_u/θ_s/θ_r → d_flux/d_seq), 与稿件
+R1 revision: 原图画的是早期草稿的广义反演(θ_u/θ_s/θ_r → d_flux/d_seq), 与稿件
 caption 描述的监督式算子不符(X2)——已重设计为 w/H → wH + ε → 样品 KDE。
 
 Shows: tectonic state vector θ = (θ_u, θ_s, θ_r) → F + ε → multi-modal

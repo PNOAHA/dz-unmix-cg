@@ -98,7 +98,7 @@ l1_inner_w = LAYER_W - 2 * l1_pad
 sub_w_l1 = (l1_inner_w - 2 * 2) / 3
 sub_h_l1 = L1_h - 4 - 4
 sub_y_l1 = L1_y + 2
-# R1 revision: Layer 1 换为本文实际数据基座(原为 MATG 时代 facies/FAIR 内容)
+# R1 revision: Layer 1 换为本文实际数据基座(原为早期草稿的 facies/FAIR 内容)
 for i, text in enumerate([
     "Detrital-zircon\nage data\n(100–300 grains\nper sample)",
     "Common age grid\n+ KDE representation\n(bandwidth 8–20 Ma)",
@@ -120,7 +120,7 @@ inner_h_l2 = L2_h - header_h_l2 - 2 * 2 - 3
 sub_h_l2 = inner_h_l2 / 2
 
 # R1 revision: 四框对齐稿件 Eq.1-6(原 "6.1-6.4" 编号与 physics-informed surrogate/
-# uncertainty-aware 幽灵公式均为 MATG 旧稿残留, 正文并无对应内容 — X2)
+# uncertainty-aware 幽灵公式均为早期草稿残留, 正文并无对应内容 — X2)
 texts_l2 = [
     # top row
     [

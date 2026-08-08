@@ -15,7 +15,7 @@ Tectonic elements:
 Outputs PDF + PNG + SVG via save_three_formats(), plus an EPS for MG.
 
 History:
-  - v1 (2026-05-11): first cut for QN2025106 MG submission.
+  - v1 (2026-05-11): first cut (QN2025106).
   - v2 (2026-08-07): C&G R1 revision (稿件新 Fig. 6, R3-1/X3): 新增三个物源区
     图层(S1 大兴安岭弧带/S2 CAOB 基底/S3 NCC 北缘基底, 用与 Fig.8/9 一致的
     端元三色 #D55E00/#0072B2/#009E73)+S1/S2/S3 色标徽章; 新增古太平洋海沟
@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Polygon as MplPolygon
 import numpy as np
 
-# geo_primitives is vendored at the repository root (v1.1.1) so a fresh clone
+# geo_primitives is vendored at the repository root (since v1.1.1) so a fresh clone
 # is self-contained; no external toolkit path is required.
 from geo_primitives import (        # noqa: E402
     apply_journal_rcparams, geographic_aspect, chaikin_smooth,
@@ -411,7 +411,7 @@ def main():
                 print(f"-- {len(issues)} layout issue(s)")
 
     written = save_three_formats(fig, args.output_dir, args.stem)
-    # Also save EPS for MG submission (Springer canonical for line art).
+    # Also save EPS (vector line-art format for journal submission).
     eps_path = Path(args.output_dir) / f"{args.stem}.eps"
     fig.savefig(eps_path, format="eps", bbox_inches="tight", facecolor="white")
     written.append(eps_path)

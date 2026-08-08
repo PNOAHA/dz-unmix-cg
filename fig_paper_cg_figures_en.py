@@ -49,7 +49,7 @@ rcParams['mathtext.fontset'] = 'cm'  # Computer Modern for math (μ, σ, α)
 def fig_sources_en():
     H = build_source_endmembers()
     fig, ax = plt.subplots(figsize=(7.2, 3.6), dpi=300)
-    colors = ['#D62728', '#1F77B4', '#2CA02C']
+    colors = ['#D55E00', '#0072B2', '#009E73']  # Okabe-Ito, 与 Fig.7 basemap / Fig.9 overview 同色
     labels = [r'S1  Mesozoic arc magmatism ($\mu = 130$ Ma, $\sigma = 15$ Ma)',
               r'S2  Palaeozoic CAOB basement ($\mu = 280$ Ma, $\sigma = 30$ Ma)',
               r'S3  Archaean–Proterozoic NCC ($\mu = 1900$ Ma, $\sigma = 100$ Ma)']

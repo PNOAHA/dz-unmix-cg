@@ -7,17 +7,9 @@ Output: Eq_1.png ... Eq_6.png  (600 dpi, white bg, tight bbox) in figures/.
 The equation number is NOT baked into the image — build_cg_manuscript.js (Phase D)
 emits "(1)" etc. as a right-flushed TextRun beside the centered image.
 
-Parallel to render_equations.py (which renders the v23/MATG version's 7 equations).
-Original render_equations.py is preserved unchanged for v23 archival reproducibility.
+Archival helper: the submitted docx uses native equations; these PNGs are legacy.
 
-Mapping vs v23 (REBUILD_BLUEPRINT_v1.md):
-  v23 Eq 3.1 / 3.2 / 6.3  → dropped (general inverse / regularized inverse / surrogate loss not in C&G scope)
-  v23 Eq 6.1 → new Eq 1   (simplified: zircon-only, no multi-modal)
-  v23 Eq 6.2 → new Eq 2   (rewritten: multinomial + Gaussian, not generic conditional indep)
-  (new) Eq 3              (constraints: non-negativity + simplex — was implicit in v23)
-  v23 Eq 6.4 → new Eq 4   (Bayesian posterior — unchanged in form)
-  v23 Eq 4.1 → new Eq 5   (source-to-sink mass balance — simplified continuity form)
-  (new) Eq 6              (KL multiplicative update — the §4 algorithm core, not in v23)
+Renders the six v1.0 display equations as standalone PNGs (figures/Eq_1.png … Eq_6.png).
 """
 from __future__ import annotations
 

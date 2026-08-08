@@ -3,7 +3,7 @@
 # formation: Upper Jurassic-Lower Cretaceous clastic strata (5 samples composited)
 # source: Yu et al. 2025, J. Earth Sci. 36, 2058-2074
 # source_doi: 10.1007/s12583-023-1820-8
-# license: cc-by-4.0 (via dz-global-db ingest, QC: discordance<=10%)
+# license: cc-by-4.0 (per-grain extract from the published CC-BY supplementary data; QC: discordance<=10%)
 # data_type: real (measured, published)
 # n_grains: 231
 age_Ma

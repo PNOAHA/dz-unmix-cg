@@ -1,6 +1,6 @@
 """Geological figure primitives — matplotlib helpers for FGDC-compliant maps.
 
-Vendored into dz-unmix-cg (v1.1.1) so that fig1_NEAsia_basemap.py runs from a
+Vendored into dz-unmix-cg (since v1.1.1) so that fig1_NEAsia_basemap.py runs from a
 fresh clone with no external dependencies beyond requirements.txt.
 Original: Pan Lujia, geo-figures toolkit, 2026-04 to 2026-05. MIT, same as repo.
 

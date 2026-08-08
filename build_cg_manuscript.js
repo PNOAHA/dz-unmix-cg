@@ -1,12 +1,11 @@
-// build_cg_manuscript.js — Computers & Geosciences (Elsevier) version of
-// the QN2025106 第一篇 manuscript, ported from 08_manuscript_cg_draft.md
-// after MATG-D-26-00141 (Mathematical Geosciences) desk reject 2026-05-23.
+// build_cg_manuscript.js — archival v1.0 builder of the Computers & Geosciences
+// (Elsevier) manuscript docx, ported from 08_manuscript_cg_draft.md.
 //
 // Title: "Detrital-Zircon Provenance Unmixing with Supervised NMF:
 //         A Forward Modelling Framework Validated on Cretaceous Basins of NE Asia"
 //
 // Source of truth: figures/08_manuscript_cg_draft.md (Phase A-F complete)
-// v23 build_mg_manuscript.js preserved unchanged for MATG archival reproducibility.
+// Earlier builder generations are preserved unchanged for archival reproducibility.
 
 const fs = require('fs');
 const path = require('path');
@@ -560,7 +559,7 @@ const back = [
   body("The author declares no competing interests."),
 
   h1("References"),
-  body([r("Reference style: Elsevier author–date (Harvard). Alphabetized by first-author surname. 42 entries total: 40 retained from the v23 (MATG) version + 2 new (Lee & Seung, 2001; Belousova et al., 2002).", { color: C_NOTE, italics: false, size: SZ_NOTE })]),
+  body([r("Reference style: Elsevier author–date (Harvard). Alphabetized by first-author surname.", { color: C_NOTE, italics: false, size: SZ_NOTE })]),
   blank(),
   refEntry("Allen, J.R.L., Allen, J.R., 2013. Basin Analysis: Principles and Application to Petroleum Play Assessment, 3rd ed. Wiley-Blackwell, Chichester."),
   refEntry("Allen, P.A., 2008. From landscapes into geological history. Nature 451, 274–276. https://doi.org/10.1038/nature06586"),

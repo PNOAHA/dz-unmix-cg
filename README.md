@@ -13,7 +13,7 @@ The primary distribution channel is this public GitHub repository — anonymousl
 
 > Pan, L. (2026). *Detrital-zircon provenance unmixing with supervised NMF — supplementary code and data.* Zenodo. https://doi.org/10.5281/zenodo.20371891 (concept DOI; resolves to the latest archived version)
 
-**Release v1.1.1 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. This release further adds grain-level MCMC posterior verification, an eight-condition robustness matrix (including multimodal endmembers), sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included). v1.1.1 additionally vendors the map-drawing primitives (geo_primitives.py) so a fresh clone is fully self-contained.
+**Release v1.1.2 (R1 revision).** The supervised estimator is now the Dirichlet MAP-EM iteration exactly as derived in the manuscript (Eqs. 5–6); v1.0 implemented the α = 1 maximum-likelihood special case only. This release further adds grain-level MCMC posterior verification, an eight-condition robustness matrix (including multimodal endmembers), sample-level bootstrap confidence intervals, and a first application to two published measured composites (CC-BY per-grain extracts included). Since v1.1.1 the map-drawing primitives (geo_primitives.py) are vendored so a fresh clone is fully self-contained; v1.1.2 aligns the endmember colours across Figs. 7–9 and tidies archival comments.
 
 ## What is in here
 

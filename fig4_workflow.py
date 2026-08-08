@@ -56,7 +56,7 @@ ax.set_aspect("auto"); ax.axis("off")
 # Each stage's "rows" is a list of (text, fontsize) rendered as a vertical
 # stack inside the box body area.
 # R1 revision: 四阶段对齐稿件 Eq.1-6 与实际流程(原 d_f/d_s 多模态数据、PIML surrogate
-# N(θ;ψ) 均为 MATG 旧稿幽灵内容, 正文无对应 — X2)
+# N(θ;ψ) 均为早期草稿幽灵内容, 正文无对应 — X2)
 STAGES = [
     {"header_top":    "1. Data",
      "header_bottom": "KDE construction",
