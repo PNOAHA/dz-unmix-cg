@@ -275,7 +275,7 @@ def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "figures" / "F
     from matplotlib import rcParams as _rc
     _rc['font.family'] = 'serif'
     _rc['font.serif'] = ['DejaVu Serif', 'Liberation Serif', 'Times New Roman']
-    fig, axes = plt.subplots(4, 2, figsize=(10.0, 10.4), dpi=300,
+    fig, axes = plt.subplots(4, 2, figsize=(7.48, 7.8), dpi=400,
                              gridspec_kw={"width_ratios": [1.6, 1.0]})
     H = build_source_endmembers()
     src_colors = ['#D55E00', '#0072B2', '#009E73']   # Okabe-Ito
@@ -330,13 +330,13 @@ def plot_case_study_figure(summary: dict, fig_path: Path = ROOT / "figures" / "F
         ax2.spines['right'].set_visible(False)
         for bb, v in zip(b1, true_w):
             ax2.text(bb.get_x() + bb.get_width()/2, v + 0.018,
-                     f'{v:.2f}', ha='center', fontsize=7, color='#555555')
+                     f'{v:.2f}', ha='center', fontsize=7.5, color='#555555')
         for bb, v in zip(b2, pred_w):
             ax2.text(bb.get_x() + bb.get_width()/2, v + 0.018,
-                     f'{v:.2f}', ha='center', fontsize=7, fontweight='bold')
+                     f'{v:.2f}', ha='center', fontsize=7.5, fontweight='bold')
 
     fig.tight_layout()
-    fig.savefig(fig_path, dpi=300, bbox_inches='tight')
+    fig.savefig(fig_path, dpi=400, bbox_inches='tight')
     svg_path = fig_path.with_suffix('.svg')
     fig.savefig(svg_path, bbox_inches='tight')
     plt.close(fig)

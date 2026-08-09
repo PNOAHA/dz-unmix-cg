@@ -273,7 +273,7 @@ def main():
 # ----------------------------------------------------------------------------
 
 def plot_figure(R):
-    fig, axes = plt.subplots(3, 2, figsize=(9.0, 9.6), dpi=300)
+    fig, axes = plt.subplots(3, 2, figsize=(7.48, 8.0), dpi=400)
     C = "#0072B2"; C2 = "#D55E00"
 
     # (a) E1 overlap
@@ -362,7 +362,7 @@ def plot_figure(R):
 
     fig.tight_layout()
     out = ROOT / "figures" / "Fig_robustness.png"
-    fig.savefig(out, dpi=300, bbox_inches="tight")
+    fig.savefig(out, dpi=400, bbox_inches="tight")
     fig.savefig(out.with_suffix(".svg"), bbox_inches="tight")
     plt.close(fig)
     print(f"写  {out}")

@@ -92,7 +92,7 @@ def analyse(path: Path, seed: int = 20260807) -> dict:
 
 
 def plot_figure(results: list) -> Path:
-    fig, axes = plt.subplots(len(results), 2, figsize=(10.0, 3.1 * len(results)),
+    fig, axes = plt.subplots(len(results), 2, figsize=(7.48, 2.35 * len(results)),
                              dpi=300, gridspec_kw={"width_ratios": [1.6, 1.0]})
     if len(results) == 1:
         axes = axes[None, :]
@@ -141,7 +141,7 @@ def plot_figure(results: list) -> Path:
 
     fig.tight_layout()
     out = ROOT / "figures" / "Fig_measured.png"
-    fig.savefig(out, dpi=300, bbox_inches='tight')
+    fig.savefig(out, dpi=400, bbox_inches='tight')
     fig.savefig(out.with_suffix('.svg'), bbox_inches='tight')
     plt.close(fig)
     return out

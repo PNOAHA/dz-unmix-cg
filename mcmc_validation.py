@@ -221,7 +221,7 @@ def analyse_sample(cfg: dict, seed: int = 20260806) -> dict:
 
 def plot_figure(results: list[dict],
                 fig_path: Path = ROOT / "figures" / "Fig_MCMC_validation.png") -> Path:
-    fig, axes = plt.subplots(len(results), 2, figsize=(10.0, 3.0 * len(results)),
+    fig, axes = plt.subplots(len(results), 2, figsize=(7.48, 2.25 * len(results)),
                              dpi=140, gridspec_kw={"width_ratios": [1.0, 1.5]})
     if len(results) == 1:
         axes = axes[None, :]
@@ -250,8 +250,9 @@ def plot_figure(results: list[dict],
         ax.set_xticklabels(SRC_NAMES, fontsize=9)
         ax.set_ylim(0, 1)
         ax.set_ylabel('Mixing weight')
-        ax.set_title(f"{r['label_en']}  (n = {r['n_grains']}; "
-                     f"max $\\hat{{R}}$ = {max(r['rhat_z']):.3f})",
+        # 标题只放场景名+粒数: 原标题含 max R̂, 在期刊栏宽下与右栏标题碰撞;
+        # 收敛诊断(split-R̂ ≤ 1.001 全过)已在图注中统一声明, 面板内不再重复。
+        ax.set_title(f"{r['label_en']}  (n = {r['n_grains']})",
                      fontsize=10, loc='left')
         if i == 0:
             ax.legend(loc='upper right', fontsize=8, frameon=False)
@@ -278,7 +279,7 @@ def plot_figure(results: list[dict],
 
     # 无总标题(caption 在稿件里; 期刊惯例)
     fig.tight_layout()
-    fig.savefig(fig_path, dpi=300, bbox_inches='tight')
+    fig.savefig(fig_path, dpi=400, bbox_inches='tight')
     fig.savefig(fig_path.with_suffix('.svg'), bbox_inches='tight')
     plt.close(fig)
     return fig_path
