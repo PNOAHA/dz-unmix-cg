@@ -1,21 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-QN2025106 指标 #3  敏感性扫描
-=============================
+Sensitivity scan over synthetic-data seeds, alpha_data and KDE bandwidth.
 
-固定主模型 (supervised NMF) + 主指标 (Top-1 dominant),
-扫超参 (seed, dirichlet_alpha, bandwidth) 三维笛卡尔积,
-看主指标对各超参的稳健性.
+The estimator uses alpha_est=1.0 independently of the Dirichlet parameter
+used to generate mixture weights. Five evaluation partitions summarize each
+seed; the fixed supervised components do not use training folds. Aggregate
+results report mean ± standard deviation across seeds, without performance
+thresholds or automatic hyperparameter selection.
 
-输出:
-  - sensitivity_results.csv       (机器可读, 装文档表)
-  - sensitivity_summary.md        (人读)
-  - sensitivity_results.json      (结构化, 装结项材料)
-
-跑法 (≈ 5–10 分钟):
-  python sensitivity_scan.py
-
-作者: 潘路加 — 2026-05-12
+Outputs: sensitivity_results.csv, sensitivity_results.json,
+sensitivity_scan_summary.md. Run: python sensitivity_scan.py
 """
 
 import csv
@@ -34,47 +28,51 @@ from dz_unmixing_experiment import (
 )
 
 # ----------------------------------------------------------------------------
-# 扫描格点
+# Scan grid
 # ----------------------------------------------------------------------------
 
 SEEDS      = [7, 13, 21, 42, 99]
-ALPHAS     = [0.3, 0.5, 1.0]
+ALPHA_DATA = 0.5
+ALPHA_EST  = 1.0
+ALPHAS     = [0.3, 0.5, 1.0]  # Generation-alpha grid; estimator alpha is independent.
 BANDWIDTHS = [8.0, 10.0, 12.0, 15.0, 20.0]
 N_SAMPLES  = 1000
 N_FOLDS    = 5
 
 
-def run_one(seed: int, alpha: float, bandwidth: float) -> dict:
-    """单一 config 的 5 折 CV 平均 — 重生成数据, 重算 KDE.
+def run_one(seed: int, alpha_data: float, bandwidth: float,
+            alpha_est: float = 1.0) -> dict:
+    """Evaluate one configuration using fixed components and evaluation partitions.
 
-    R1 revision (2026-08): α 同时进入数据生成分布 **和** MAP 估计器的
-    Dirichlet 先验(matched / well-specified prior). v1.0 只进数据生成——
-    估计器当时是 ML, 无先验可言."""
+    alpha_data controls only the generated mixture weights; alpha_est controls
+    only the estimator. No training data are used by the supervised branch.
+    """
     ages_list, true_w = generate_dataset(
-        n_samples=N_SAMPLES, dirichlet_alpha=alpha, seed=seed
+        n_samples=N_SAMPLES, dirichlet_alpha=alpha_data, seed=seed
     )
     X = np.array([kde_density(a, bandwidth=bandwidth) for a in ages_list])
     n_grains = np.array([len(a) for a in ages_list])
     H = build_source_endmembers()
 
-    kf = KFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
+    partitions = KFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
     top1_all, top1_dom, mae, r2 = [], [], [], []
-    for tr_idx, te_idx in kf.split(X):
-        pred = supervised_unmix(X[te_idx], H, alpha=alpha, n_grains=n_grains[te_idx])
-        r = report(true_w[te_idx], pred)
+    for _, evaluation_idx in partitions.split(X):
+        pred = supervised_unmix(X[evaluation_idx], H, alpha=alpha_est,
+                                n_grains=n_grains[evaluation_idx])
+        r = report(true_w[evaluation_idx], pred)
         top1_all.append(r["top1_accuracy"])
         top1_dom.append(r["top1_accuracy_dominant"])
         mae.append(r["weights_MAE"])
         r2.append(r["weights_R2"])
     return {
-        "seed": seed, "alpha": alpha, "bandwidth": bandwidth,
-        "top1_all_mean":  float(np.mean(top1_all)),
-        "top1_all_std":   float(np.std(top1_all)),
-        "top1_dom_mean":  float(np.mean(top1_dom)),
-        "top1_dom_std":   float(np.std(top1_dom)),
-        "mae_mean":       float(np.mean(mae)),
-        "r2_mean":        float(np.mean(r2)),
-        "threshold_met":  bool(np.mean(top1_dom) >= 0.85),
+        "seed": seed, "alpha_data": alpha_data, "alpha_est": alpha_est,
+        "bandwidth": bandwidth, "evaluation_partitions": N_FOLDS,
+        "top1_all_mean": float(np.mean(top1_all)),
+        "top1_all_std": float(np.std(top1_all)),
+        "top1_dom_mean": float(np.mean(top1_dom)),
+        "top1_dom_std": float(np.std(top1_dom)),
+        "mae_mean": float(np.mean(mae)),
+        "r2_mean": float(np.mean(r2)),
     }
 
 
@@ -84,113 +82,105 @@ def run_one(seed: int, alpha: float, bandwidth: float) -> dict:
 
 def main() -> None:
     configs = list(product(SEEDS, ALPHAS, BANDWIDTHS))
-    print(f"将跑 {len(configs)} 个 config × {N_FOLDS}-fold CV  ≈ {len(configs)*8/60:.1f} 分钟")
+    print(f"Running {len(configs)} configurations × {N_FOLDS} evaluation partitions")
     print(f"  seeds = {SEEDS}")
-    print(f"  alphas = {ALPHAS}")
+    print(f"  alpha_data grid = {ALPHAS}; alpha_est = {ALPHA_EST}")
     print(f"  bandwidths = {BANDWIDTHS} (Ma)")
-    print(f"  model = Supervised NMF (主模型)")
+    print("  model = Supervised KL-EM")
     print()
 
     t0 = time.time()
     results = []
-    for i, (seed, alpha, bw) in enumerate(configs, start=1):
+    for i, (seed, alpha_data, bw) in enumerate(configs, start=1):
         t_i = time.time()
-        r = run_one(seed, alpha, bw)
+        r = run_one(seed, alpha_data, bw, alpha_est=ALPHA_EST)
         results.append(r)
-        flag = "✓" if r["threshold_met"] else "✗"
         elapsed = time.time() - t_i
-        print(f"  [{i:3d}/{len(configs)}] seed={seed:2d}  α={alpha:.1f}  bw={bw:5.1f}Ma  "
-              f"→ Top1_dom={r['top1_dom_mean']:.4f} ± {r['top1_dom_std']:.4f}  "
-              f"{flag}  ({elapsed:.1f}s)")
+        print(f"  [{i:3d}/{len(configs)}] seed={seed:2d}  alpha_data={alpha_data:.1f}  "
+              f"alpha_est={ALPHA_EST:.1f}  bw={bw:5.1f}Ma  "
+              f"Top1_dom={r['top1_dom_mean']:.4f} ± {r['top1_dom_std']:.4f} "
+              f"(SD across evaluation partitions; {elapsed:.1f}s)")
 
     total = time.time() - t0
-    print(f"\n总耗时 {total:.1f}s ({total/60:.1f} min)")
+    print(f"\nTotal time {total:.1f}s ({total/60:.1f} min)")
 
-    # CSV
+    # CSV retains one row per seed and configuration.
     with open("sensitivity_results.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(results[0].keys()))
         w.writeheader()
-        for r in results:
-            w.writerow(r)
-    print("写  sensitivity_results.csv")
+        w.writerows(results)
+    print("Wrote sensitivity_results.csv")
 
-    # JSON
+    # Aggregate the per-seed means; std denotes variability across seeds.
+    groups = {}
+    for result in results:
+        key = (result["alpha_data"], result["bandwidth"])
+        groups.setdefault(key, []).append(result)
+    summaries = []
+    summary_2d = {}
+    for (alpha_data, bw), rows in groups.items():
+        summary = {"alpha_data": alpha_data, "alpha_est": ALPHA_EST,
+                   "bandwidth": bw, "n_seeds": len(rows)}
+        for metric in ("top1_all", "top1_dom", "mae", "r2"):
+            values = [row[f"{metric}_mean"] for row in rows]
+            summary[f"{metric}_mean"] = float(np.mean(values))
+            summary[f"{metric}_std"] = float(np.std(values))
+        summaries.append(summary)
+        summary_2d[(alpha_data, bw)] = summary
+
     with open("sensitivity_results.json", "w", encoding="utf-8") as f:
         json.dump({
-            "experiment": "QN2025106-IND3-Sensitivity",
-            "date": "2026-05-12",
-            "model": "Supervised NMF",
-            "primary_metric": "Top1_dominant (≥ 0.85 = pass)",
+            "experiment": "Synthetic-data sensitivity scan",
+            "model": "Supervised KL-EM",
+            "primary_metric": "Top1_dominant",
             "grid_size": len(configs),
             "seeds": SEEDS,
-            "alphas": ALPHAS,
+            "alpha_data": ALPHAS,
+            "alpha_est": ALPHA_EST,
             "bandwidths": BANDWIDTHS,
+            "evaluation_partitions": N_FOLDS,
             "results": results,
+            "seed_summary": summaries,
+            "seed_summary_note": "Mean and population SD of per-seed partition means.",
         }, f, ensure_ascii=False, indent=2)
-    print("写  sensitivity_results.json")
+    print("Wrote sensitivity_results.json")
 
-    # ---- Aggregate summaries (collapse along seeds) ----
     print()
     print("=" * 72)
-    print("敏感性摘要 1: (α, bandwidth) 网格 — 按 seed 求均值")
+    print("Top1_dominant: mean ± SD across seeds (alpha_est=1.0)")
     print("=" * 72)
-
-    # collapse: for each (alpha, bw), mean across seeds
-    summary_2d = {}
-    for r in results:
-        key = (r["alpha"], r["bandwidth"])
-        summary_2d.setdefault(key, []).append(r["top1_dom_mean"])
-
-    header = f"  α \\ bw " + "".join([f"  bw={bw:>4.1f}Ma " for bw in BANDWIDTHS])
+    header = "  alpha_data / bw " + "".join(f" {bw:>4.1f}Ma       " for bw in BANDWIDTHS)
     print(header)
-    for alpha in ALPHAS:
-        row = f"  α={alpha:.1f}    "
+    for alpha_data in ALPHAS:
+        row = f"  {alpha_data:.1f}             "
         for bw in BANDWIDTHS:
-            vals = summary_2d.get((alpha, bw), [])
-            m = np.mean(vals) if vals else float("nan")
-            marker = " " if m >= 0.85 else "✗"
-            row += f"  {m:.4f}{marker} "
+            summary = summary_2d[(alpha_data, bw)]
+            row += f" {summary['top1_dom_mean']:.4f} ± {summary['top1_dom_std']:.4f}"
         print(row)
 
-    # 失败计数
-    failed = [r for r in results if not r["threshold_met"]]
-    print()
-    print(f"未达阈值 ≥ 0.85 的 config 数: {len(failed)} / {len(configs)}")
-    for r in failed:
-        print(f"  seed={r['seed']:2d}  α={r['alpha']:.1f}  bw={r['bandwidth']:5.1f}Ma  "
-              f"→ Top1_dom = {r['top1_dom_mean']:.4f}")
+    md = ["# Synthetic-data sensitivity scan\n\n",
+          f"Estimator: supervised KL-EM, alpha_est={ALPHA_EST:.1f}.\n\n",
+          f"Grid: {len(SEEDS)} seeds × {len(ALPHAS)} alpha_data values × "
+          f"{len(BANDWIDTHS)} bandwidths = {len(configs)} configurations.\n\n",
+          "Each cell is mean ± SD across seeds of the per-seed evaluation-partition mean.\n\n"]
+    for metric, label in (("top1_dom", "Top1_dominant"), ("top1_all", "Top1_all"),
+                          ("mae", "MAE"), ("r2", "R²")):
+        md.append(f"## {label}: mean ± SD across seeds\n\n")
+        md.append("| alpha_data / bandwidth (Ma) | " +
+                  " | ".join(f"{bw:.1f}" for bw in BANDWIDTHS) + " |\n")
+        md.append("|---|" + "|".join(["---"] * len(BANDWIDTHS)) + "|\n")
+        for alpha_data in ALPHAS:
+            cells = [f"{alpha_data:.1f}"]
+            for bw in BANDWIDTHS:
+                summary = summary_2d[(alpha_data, bw)]
+                cells.append(f"{summary[f'{metric}_mean']:.4f} ± "
+                             f"{summary[f'{metric}_std']:.4f}")
+            md.append("| " + " | ".join(cells) + " |\n")
+        md.append("\n")
 
-    # ---- Markdown summary ----
-    md = []
-    md.append("# QN2025106 指标 #3 敏感性扫描结果\n")
-    md.append(f"日期: 2026-05-12   主模型: Supervised NMF\n")
-    md.append(f"扫描格点: seeds × alphas × bandwidths = {len(SEEDS)} × {len(ALPHAS)} × {len(BANDWIDTHS)} = {len(configs)}\n\n")
-    md.append("## 主指标平均(按 5 个 seed 求均值)\n\n")
-    md.append("| α \\ bandwidth (Ma) | " + " | ".join([f"{bw:.1f}" for bw in BANDWIDTHS]) + " |\n")
-    md.append("|---|" + "|".join(["---"] * len(BANDWIDTHS)) + "|\n")
-    for alpha in ALPHAS:
-        row_cells = [f"α = {alpha:.1f}"]
-        for bw in BANDWIDTHS:
-            vals = summary_2d.get((alpha, bw), [])
-            m = np.mean(vals) if vals else float("nan")
-            mark = "" if m >= 0.85 else " ⚠"
-            row_cells.append(f"{m:.4f}{mark}")
-        md.append("| " + " | ".join(row_cells) + " |\n")
-    md.append(f"\n**未达 ≥ 0.85 的 config 数: {len(failed)} / {len(configs)}**\n\n")
-    if failed:
-        md.append("\n### 未达阈值 config:\n")
-        for r in failed:
-            md.append(f"- seed={r['seed']}, α={r['alpha']:.1f}, bw={r['bandwidth']:.1f}Ma → Top1_dom = {r['top1_dom_mean']:.4f}\n")
-    md.append("\n## 推荐默认超参\n\n")
-    # 找最佳 (alpha, bw) 平均
-    best_key = max(summary_2d.keys(), key=lambda k: np.mean(summary_2d[k]))
-    best_mean = np.mean(summary_2d[best_key])
-    md.append(f"- α = {best_key[0]:.1f}, bandwidth = {best_key[1]:.1f} Ma → 平均 Top1_dom = {best_mean:.4f}\n")
-    md.append(f"- 首跑设定 (α=0.5, bw=12 Ma) → 平均 Top1_dom = {np.mean(summary_2d[(0.5, 12.0)]):.4f}\n")
-
-    with open("sensitivity_summary.md", "w", encoding="utf-8") as f:
+    with open("sensitivity_scan_summary.md", "w", encoding="utf-8") as f:
         f.writelines(md)
-    print("\n写  sensitivity_summary.md")
+    print("Wrote sensitivity_scan_summary.md")
 
 
 if __name__ == "__main__":

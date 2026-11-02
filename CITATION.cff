@@ -1,16 +1,24 @@
 cff-version: 1.2.0
 message: >-
   If you use this software, please cite both the paper (preferred-citation)
-  and the archived dataset.
+  and the archived dataset, together with the relevant third-party methods
+  and data references below.
 type: software
 title: >-
-  dz-unmix-cg: Detrital-zircon provenance unmixing with supervised NMF —
-  supplementary code and data
-version: 1.1.5
-date-released: "2026-08-09"
+  dz-unmix-cg: reproducible benchmark of fixed-endmember unmixing of
+  detrital-zircon age spectra — code and data
+version: "1.2.0"
+date-released: "2026-11-02"
 license: MIT
 repository-code: "https://github.com/PNOAHA/dz-unmix-cg"
-doi: 10.5281/zenodo.20371891
+doi: 10.5281/zenodo.23884766
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.23884766
+    description: Zenodo archive of dz-unmix-cg v1.2.0
+  - type: doi
+    value: 10.5281/zenodo.20371891
+    description: Zenodo concept DOI (all versions)
 authors:
   - family-names: Pan
     given-names: Lujia
@@ -21,13 +29,99 @@ authors:
 preferred-citation:
   type: article
   title: >-
-    Detrital-Zircon Provenance Unmixing with Supervised NMF: A Forward
-    Modelling Framework with Synthetic Benchmarks and Literature-Calibrated
-    Illustrations from Cretaceous Basins of Northeast Asia
+    Fixed-endmember (supervised NMF) unmixing of detrital-zircon age spectra:
+    a reproducible benchmark with literature-motivated scenarios
   authors:
     - family-names: Pan
       given-names: Lujia
       orcid: "https://orcid.org/0009-0004-2103-0193"
   journal: Computers & Geosciences
   year: 2026
-  notes: Manuscript in revision (CAGEO-D-26-00963)
+  notes: Manuscript under revision
+references:
+  - type: article
+    title: >-
+      detritalPy: A Python-based toolset for visualizing and analyzing
+      detrital geo-thermochronologic data
+    authors:
+      - family-names: Sharman
+        given-names: G. R.
+      - family-names: Sharman
+        given-names: J. P.
+      - family-names: Sylvester
+        given-names: Z.
+    year: 2018
+    journal: The Depositional Record
+    volume: "4"
+    start: "202"
+    end: "215"
+    doi: 10.1002/dep2.45
+    url: "https://github.com/grsharman/detritalPy"
+    notes: Package citation verified against detritalpy 1.4.14 installed metadata.
+  - type: article
+    title: Sediment unmixing using detrital geochronology
+    authors:
+      - family-names: Sharman
+        given-names: Glenn R.
+      - family-names: Johnstone
+        given-names: Samuel A.
+    year: 2017
+    journal: Earth and Planetary Science Letters
+    volume: "477"
+    start: "183"
+    end: "194"
+    doi: 10.1016/j.epsl.2017.07.044
+  - type: article
+    title: >-
+      OneDZ: a global detrital zircon database and implications for
+      constructing giant geoscience database
+    authors:
+      - family-names: Li
+        given-names: Keran
+      - family-names: Hu
+        given-names: Xiumian
+      - family-names: Chai
+        given-names: Rong
+      - family-names: Yang
+        given-names: Jianghai
+      - family-names: Xue
+        given-names: Weiwei
+      - family-names: Pan
+        given-names: Yingdi
+      - family-names: Li
+        given-names: Taiyang
+      - family-names: Fang
+        given-names: Can
+      - family-names: Ma
+        given-names: Anlin
+      - family-names: Huang
+        given-names: Hu
+      - family-names: Guo
+        given-names: Qianqian
+      - family-names: Yang
+        given-names: Wentao
+      - family-names: Hu
+        given-names: Lisha
+      - family-names: Qi
+        given-names: Liang
+      - family-names: Chen
+        given-names: Guohui
+      - family-names: Sun
+        given-names: Gaoyuan
+      - family-names: Zhang
+        given-names: Shijie
+      - family-names: Deng
+        given-names: Tao
+      - family-names: Li
+        given-names: Kuizhou
+      - family-names: Sun
+        given-names: Jiaopeng
+      - family-names: Gao
+        given-names: Biao
+    year: 2026
+    journal: Earth System Science Data
+    volume: "18"
+    start: "3671"
+    end: "3696"
+    doi: 10.5194/essd-18-3671-2026
+    url: "https://essd.copernicus.org/articles/18/3671/2026/"

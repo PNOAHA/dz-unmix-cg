@@ -1,0 +1,534 @@
+{
+  "config": {
+    "n_samples": 1000,
+    "seeds": [
+      7,
+      13,
+      21,
+      42,
+      99
+    ],
+    "alpha_data": 0.5,
+    "bw": 12.0,
+    "alpha_est": [
+      0.3,
+      0.5,
+      1.0
+    ],
+    "initialisation_seed": 0,
+    "initialisation_note": "Same seed argument across estimators; the repo may draw Dirichlet(alpha_est) initial weights, so identical seed need not mean identical weights.",
+    "truncation_definition": "Any exactly zero final weight (positive initialization)",
+    "difference_sign": "metric(alpha_est) - metric(alpha_est=1)"
+  },
+  "methods_mean_sd": {
+    "0.3": {
+      "MAE": {
+        "mean": 0.020490729338636424,
+        "sd": 0.0007200723394909365,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1": {
+        "mean": 0.9688000000000001,
+        "sd": 0.006572670690062,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1_dom": {
+        "mean": 0.9888273558336511,
+        "sd": 0.0016432896260583677,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "R2": {
+        "mean": 0.9867844054035031,
+        "sd": 0.004306930230544836,
+        "n": 5,
+        "sd_ddof": 1
+      }
+    },
+    "0.5": {
+      "MAE": {
+        "mean": 0.01963611617012072,
+        "sd": 0.0005938702151451519,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1": {
+        "mean": 0.9702,
+        "sd": 0.007224956747275383,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1_dom": {
+        "mean": 0.9897502030051839,
+        "sd": 0.002337170452467414,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "R2": {
+        "mean": 0.9916973022853556,
+        "sd": 0.00037982430269621126,
+        "n": 5,
+        "sd_ddof": 1
+      }
+    },
+    "1.0": {
+      "MAE": {
+        "mean": 0.019400221113994413,
+        "sd": 0.0005438402016847262,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1": {
+        "mean": 0.9702,
+        "sd": 0.007224956747275383,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "Top1_dom": {
+        "mean": 0.9897502030051839,
+        "sd": 0.002337170452467414,
+        "n": 5,
+        "sd_ddof": 1
+      },
+      "R2": {
+        "mean": 0.9918612711210258,
+        "sd": 0.00034932871261986046,
+        "n": 5,
+        "sd_ddof": 1
+      }
+    }
+  },
+  "fraction_any_truncated_weight_mean_sd": {
+    "0.3": {
+      "mean": 0.18720000000000003,
+      "sd": 0.007362064927722391,
+      "n": 5,
+      "sd_ddof": 1
+    },
+    "0.5": {
+      "mean": 0.179,
+      "sd": 0.008455767262643875,
+      "n": 5,
+      "sd_ddof": 1
+    },
+    "1.0": {
+      "mean": 0.07060000000000001,
+      "sd": 0.007668115805072325,
+      "n": 5,
+      "sd_ddof": 1
+    }
+  },
+  "paired_differences": {
+    "0.3": {
+      "MAE": {
+        "mean": 0.0010905082246420097,
+        "sd": 0.0004368315954850079,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": 5.582129464822177,
+        "t_df": 4
+      },
+      "Top1": {
+        "mean": -0.0014000000000000013,
+        "sd": 0.0008944271909999167,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": -3.5,
+        "t_df": 4
+      },
+      "Top1_dom": {
+        "mean": -0.0009228471715327702,
+        "sd": 0.0009731918875065644,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": -2.120392735370766,
+        "t_df": 4
+      },
+      "R2": {
+        "mean": -0.005076865717522661,
+        "sd": 0.004207329544268277,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": -2.6982000667107835,
+        "t_df": 4
+      }
+    },
+    "0.5": {
+      "MAE": {
+        "mean": 0.00023589505612630623,
+        "sd": 5.3419092814906475e-05,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": 9.87432307924476,
+        "t_df": 4
+      },
+      "Top1": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      },
+      "Top1_dom": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      },
+      "R2": {
+        "mean": -0.00016396883567011412,
+        "sd": 4.065837213091181e-05,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": -9.017711323250783,
+        "t_df": 4
+      }
+    },
+    "1.0": {
+      "MAE": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      },
+      "Top1": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      },
+      "Top1_dom": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      },
+      "R2": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 5,
+        "sd_ddof": 1,
+        "t_statistic": null,
+        "t_df": 4,
+        "t_note": "Undefined: paired differences have zero variance"
+      }
+    }
+  },
+  "raw_per_seed": [
+    {
+      "seed": 7,
+      "methods": {
+        "0.3": {
+          "MAE": 0.021219720509579643,
+          "Top1": 0.978,
+          "Top1_dom": 0.9908987485779295,
+          "R2": 0.9820665411470053,
+          "n_dom": 879,
+          "N": 1000,
+          "dominant_fraction": 0.879,
+          "runtime_seconds": 0.13793201901717111,
+          "fraction_any_truncated_weight": 0.179
+        },
+        "0.5": {
+          "MAE": 0.019895600251006604,
+          "Top1": 0.98,
+          "Top1_dom": 0.9920364050056882,
+          "R2": 0.9914488148502616,
+          "n_dom": 879,
+          "N": 1000,
+          "dominant_fraction": 0.879,
+          "runtime_seconds": 0.12330342599307187,
+          "fraction_any_truncated_weight": 0.171
+        },
+        "1.0": {
+          "MAE": 0.019649158951243237,
+          "Top1": 0.98,
+          "Top1_dom": 0.9920364050056882,
+          "R2": 0.9916625945668671,
+          "n_dom": 879,
+          "N": 1000,
+          "dominant_fraction": 0.879,
+          "runtime_seconds": 0.08815897902240977,
+          "fraction_any_truncated_weight": 0.07
+        }
+      },
+      "paired_differences_vs_alpha1": {
+        "0.3": {
+          "MAE": 0.0015705615583364065,
+          "Top1": -0.0020000000000000018,
+          "Top1_dom": -0.0011376564277587597,
+          "R2": -0.009596053419861805
+        },
+        "0.5": {
+          "MAE": 0.00024644129976336693,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.0002137797166055222
+        },
+        "1.0": {
+          "MAE": 0.0,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": 0.0
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "methods": {
+        "0.3": {
+          "MAE": 0.019978955723932035,
+          "Top1": 0.96,
+          "Top1_dom": 0.9863791146424518,
+          "R2": 0.9910962253451046,
+          "n_dom": 881,
+          "N": 1000,
+          "dominant_fraction": 0.881,
+          "runtime_seconds": 0.09969668099074624,
+          "fraction_any_truncated_weight": 0.188
+        },
+        "0.5": {
+          "MAE": 0.019572409398965835,
+          "Top1": 0.96,
+          "Top1_dom": 0.9863791146424518,
+          "R2": 0.9917139532359258,
+          "n_dom": 881,
+          "N": 1000,
+          "dominant_fraction": 0.881,
+          "runtime_seconds": 0.09230858902446926,
+          "fraction_any_truncated_weight": 0.183
+        },
+        "1.0": {
+          "MAE": 0.01936282650424167,
+          "Top1": 0.96,
+          "Top1_dom": 0.9863791146424518,
+          "R2": 0.9918628875750424,
+          "n_dom": 881,
+          "N": 1000,
+          "dominant_fraction": 0.881,
+          "runtime_seconds": 0.09392678600852378,
+          "fraction_any_truncated_weight": 0.067
+        }
+      },
+      "paired_differences_vs_alpha1": {
+        "0.3": {
+          "MAE": 0.0006161292196903666,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.0007666622299378201
+        },
+        "0.5": {
+          "MAE": 0.0002095828947241661,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.00014893433911655762
+        },
+        "1.0": {
+          "MAE": 0.0,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": 0.0
+        }
+      }
+    },
+    {
+      "seed": 21,
+      "methods": {
+        "0.3": {
+          "MAE": 0.01978384155094747,
+          "Top1": 0.97,
+          "Top1_dom": 0.9887892376681614,
+          "R2": 0.9912240540653622,
+          "n_dom": 892,
+          "N": 1000,
+          "dominant_fraction": 0.892,
+          "runtime_seconds": 0.1384441629925277,
+          "fraction_any_truncated_weight": 0.197
+        },
+        "0.5": {
+          "MAE": 0.019353250610235434,
+          "Top1": 0.972,
+          "Top1_dom": 0.9887892376681614,
+          "R2": 0.9921088959343237,
+          "n_dom": 892,
+          "N": 1000,
+          "dominant_fraction": 0.892,
+          "runtime_seconds": 0.17019561200868338,
+          "fraction_any_truncated_weight": 0.19
+        },
+        "1.0": {
+          "MAE": 0.019116167487868038,
+          "Top1": 0.972,
+          "Top1_dom": 0.9887892376681614,
+          "R2": 0.9922641546547575,
+          "n_dom": 892,
+          "N": 1000,
+          "dominant_fraction": 0.892,
+          "runtime_seconds": 0.08707359700929374,
+          "fraction_any_truncated_weight": 0.078
+        }
+      },
+      "paired_differences_vs_alpha1": {
+        "0.3": {
+          "MAE": 0.0006676740630794341,
+          "Top1": -0.0020000000000000018,
+          "Top1_dom": 0.0,
+          "R2": -0.0010401005893952986
+        },
+        "0.5": {
+          "MAE": 0.0002370831223673965,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.00015525872043375966
+        },
+        "1.0": {
+          "MAE": 0.0,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": 0.0
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "methods": {
+        "0.3": {
+          "MAE": 0.021310498156718136,
+          "Top1": 0.97,
+          "Top1_dom": 0.9885714285714285,
+          "R2": 0.9864263822142336,
+          "n_dom": 875,
+          "N": 1000,
+          "dominant_fraction": 0.875,
+          "runtime_seconds": 0.09666113700950518,
+          "fraction_any_truncated_weight": 0.181
+        },
+        "0.5": {
+          "MAE": 0.020471977050730443,
+          "Top1": 0.971,
+          "Top1_dom": 0.9897142857142858,
+          "R2": 0.9912015437374018,
+          "n_dom": 875,
+          "N": 1000,
+          "dominant_fraction": 0.875,
+          "runtime_seconds": 0.09017081599449739,
+          "fraction_any_truncated_weight": 0.17
+        },
+        "1.0": {
+          "MAE": 0.02015632522619023,
+          "Top1": 0.971,
+          "Top1_dom": 0.9897142857142858,
+          "R2": 0.9913942506106765,
+          "n_dom": 875,
+          "N": 1000,
+          "dominant_fraction": 0.875,
+          "runtime_seconds": 0.08896701200865209,
+          "fraction_any_truncated_weight": 0.06
+        }
+      },
+      "paired_differences_vs_alpha1": {
+        "0.3": {
+          "MAE": 0.0011541729305279066,
+          "Top1": -0.0010000000000000009,
+          "Top1_dom": -0.0011428571428572232,
+          "R2": -0.0049678683964429204
+        },
+        "0.5": {
+          "MAE": 0.000315651824540214,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.00019270687327477276
+        },
+        "1.0": {
+          "MAE": 0.0,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": 0.0
+        }
+      }
+    },
+    {
+      "seed": 99,
+      "methods": {
+        "0.3": {
+          "MAE": 0.020160630752004836,
+          "Top1": 0.966,
+          "Top1_dom": 0.9894982497082847,
+          "R2": 0.9831088242458097,
+          "n_dom": 857,
+          "N": 1000,
+          "dominant_fraction": 0.857,
+          "runtime_seconds": 0.09791357300127856,
+          "fraction_any_truncated_weight": 0.191
+        },
+        "0.5": {
+          "MAE": 0.01888734353966529,
+          "Top1": 0.968,
+          "Top1_dom": 0.9918319719953326,
+          "R2": 0.9920133036688652,
+          "n_dom": 857,
+          "N": 1000,
+          "dominant_fraction": 0.857,
+          "runtime_seconds": 0.09005172600154765,
+          "fraction_any_truncated_weight": 0.181
+        },
+        "1.0": {
+          "MAE": 0.0187166274004289,
+          "Top1": 0.968,
+          "Top1_dom": 0.9918319719953326,
+          "R2": 0.9921224681977852,
+          "n_dom": 857,
+          "N": 1000,
+          "dominant_fraction": 0.857,
+          "runtime_seconds": 0.0892019720049575,
+          "fraction_any_truncated_weight": 0.078
+        }
+      },
+      "paired_differences_vs_alpha1": {
+        "0.3": {
+          "MAE": 0.0014440033515759343,
+          "Top1": -0.0020000000000000018,
+          "Top1_dom": -0.002333722287047868,
+          "R2": -0.009013643951975459
+        },
+        "0.5": {
+          "MAE": 0.00017071613923638762,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": -0.00010916452891995831
+        },
+        "1.0": {
+          "MAE": 0.0,
+          "Top1": 0.0,
+          "Top1_dom": 0.0,
+          "R2": 0.0
+        }
+      }
+    }
+  ],
+  "part": "decoupled",
+  "quick": false,
+  "workers": 5,
+  "wall_seconds": 1.5392292859905865,
+  "detritalpy_version": "1.4.14",
+  "R2_definition": "bootstrap_ci.r2_vw == weights_r2: variance-weighted multioutput R2",
+  "detritalMixer_r2_objective": "squared Pearson correlation of age distributions, not weight evaluation R2",
+  "estimator_source_sha256_at_import": "375b8d8a286404f3eb3a0b0470c22044fa43424974e36000a16182921bd5cb82",
+  "estimator_source_changed_on_disk": false
+}

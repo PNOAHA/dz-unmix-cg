@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-QN2025106 单元测试 — dz_unmixing_experiment 核心算子
+Unit tests for core dz_unmixing_experiment operators.
 
-测试焦点(在 fail 时最值得 catch 的不变量):
-  1. 三源区 endmember 应在自己峰位有最大值
-  2. 纯源样品被 supervised_unmix 识别为该源(one-hot)
-  3. KDE 输出曲线下面积 = 1
-  4. 主指标函数对 one-hot 完美预测应 = 1.0
-  5. 主指标函数对随机预测应接近 1/3 (3 类基准)
+Tested invariants:
+  1. Endmembers peak near their source mean ages.
+  2. supervised_unmix identifies pure-source samples.
+  3. KDE curves have unit area.
+  4. Perfect predictions have Top-1 accuracy = 1.0.
+  5. Random predictions have accuracy near 1/3 for three classes.
 """
 
 import os
@@ -16,7 +16,7 @@ import unittest
 
 import numpy as np
 
-# 让 tests/ 能 import 项目根的模块
+# Allow tests to import modules from the repository root.
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
@@ -33,26 +33,26 @@ from dz_unmixing_experiment import (
 
 class TestEndmembers(unittest.TestCase):
     def test_endmember_peaks_at_mean_age(self):
-        """每个 endmember 的最大密度位置应接近对应源区的 mean_age"""
+        """Each endmember should peak near its source mean_age."""
         H = build_source_endmembers()
         for i, src in enumerate(DEFAULT_SOURCES):
             j_max = int(np.argmax(H[i]))
             peak_age = T_GRID[j_max]
             self.assertAlmostEqual(peak_age, src.mean_age, delta=10,
-                msg=f"S{i+1} 峰位 {peak_age} Ma 远离设定 {src.mean_age} Ma")
+                msg=f"S{i+1} peak {peak_age} Ma is far from source mean {src.mean_age} Ma")
 
     def test_endmember_unit_area(self):
-        """每个 endmember 应面积归一化为 1"""
+        """Each endmember should have unit area."""
         H = build_source_endmembers()
         for i in range(H.shape[0]):
             area = np.trapezoid(H[i], T_GRID)
             self.assertAlmostEqual(area, 1.0, places=3,
-                msg=f"S{i+1} endmember 面积 {area:.4f} ≠ 1.0")
+                msg=f"S{i+1} endmember area {area:.4f} != 1.0")
 
 
 class TestKDE(unittest.TestCase):
     def test_kde_unit_area(self):
-        """KDE 输出应面积归一化为 1"""
+        """KDE output should have unit area."""
         rng = np.random.default_rng(0)
         ages = rng.normal(loc=130, scale=15, size=200)
         d = kde_density(ages)
@@ -60,7 +60,7 @@ class TestKDE(unittest.TestCase):
         self.assertAlmostEqual(area, 1.0, places=2)
 
     def test_kde_peak_near_input_mean(self):
-        """单模态输入的 KDE 峰应在输入分布的均值附近"""
+        """The KDE peak should be near the mean of a unimodal input."""
         rng = np.random.default_rng(42)
         ages = rng.normal(loc=280, scale=30, size=300)
         d = kde_density(ages)
@@ -70,7 +70,7 @@ class TestKDE(unittest.TestCase):
 
 class TestSupervisedUnmix(unittest.TestCase):
     def test_pure_source_identification(self):
-        """从单一源区 (w=(1,0,0)/(0,1,0)/(0,0,1)) 抽的样品应被正确识别"""
+        """Pure-source samples with one-hot weights should be identified correctly."""
         rng = np.random.default_rng(0)
         H = build_source_endmembers()
         for i in range(3):
@@ -79,12 +79,12 @@ class TestSupervisedUnmix(unittest.TestCase):
             X = np.array([kde_density(ages)])
             w_pred = supervised_unmix(X, H)
             self.assertEqual(int(np.argmax(w_pred[0])), i,
-                msg=f"纯 S{i+1} 样品被预测为 S{int(np.argmax(w_pred[0]))+1}")
+                msg=f"Pure S{i+1} sample predicted as S{int(np.argmax(w_pred[0]))+1}")
             self.assertGreater(w_pred[0, i], 0.85,
-                msg=f"纯 S{i+1} 样品的主权重 {w_pred[0,i]:.3f} 应 > 0.85")
+                msg=f"Pure S{i+1} sample dominant weight {w_pred[0,i]:.3f} should exceed 0.85")
 
     def test_weights_normalize_to_one(self):
-        """supervised_unmix 输出每行权重和应 = 1"""
+        """Each row of supervised_unmix weights should sum to one."""
         rng = np.random.default_rng(7)
         H = build_source_endmembers()
         weights_true = np.array([[0.5, 0.3, 0.2], [0.1, 0.8, 0.1], [0.33, 0.33, 0.34]])
@@ -96,7 +96,7 @@ class TestSupervisedUnmix(unittest.TestCase):
 
 
 class TestMAPEstimator(unittest.TestCase):
-    """R1 revision: MAP 路径 (alpha 非 None) 的不变量"""
+    """Invariants for the regularised estimator path (alpha is not None)."""
 
     def _make_batch(self, weights_true, seed=11):
         rng = np.random.default_rng(seed)
@@ -106,27 +106,29 @@ class TestMAPEstimator(unittest.TestCase):
         return X, n_grains
 
     def test_alpha1_matches_ml(self):
-        """α=1 时 MAP 目标 = ML 目标(先验项消失), 两条路径应收敛到同一解"""
+        """At alpha=1 the prior vanishes; the two paths should agree."""
         H = build_source_endmembers()
         weights_true = [[0.6, 0.3, 0.1], [0.2, 0.2, 0.6], [0.45, 0.45, 0.10]]
         X, n_grains = self._make_batch(weights_true)
-        w_ml = supervised_unmix(X, H)
+        # R2 defaults to alpha=1; select None explicitly to retain the legacy ML comparison.
+        w_ml = supervised_unmix(X, H, alpha=None)
         w_map1 = supervised_unmix(X, H, alpha=1.0, n_grains=n_grains, n_iter=2000)
         self.assertLess(float(np.max(np.abs(w_ml - w_map1))), 5e-3,
-            msg=f"α=1 MAP 与 ML 最大偏差 {np.max(np.abs(w_ml - w_map1)):.4f} 过大")
+            msg=f"alpha=1 and legacy ML maximum difference {np.max(np.abs(w_ml - w_map1)):.4f} is too large")
 
     def test_prior_washout_large_n(self):
-        """先验强度按 1/N 消退: 人为放大 n_grains 后 MAP(α=0.5) → ML"""
+        """Increasing n_grains reduces the alpha=0.5 prior effect toward ML."""
         H = build_source_endmembers()
         weights_true = [[0.6, 0.3, 0.1], [0.1, 0.7, 0.2]]
         X, n_grains = self._make_batch(weights_true, seed=23)
-        w_ml = supervised_unmix(X, H)
+        # R2 defaults to alpha=1; this washout check still compares against legacy ML.
+        w_ml = supervised_unmix(X, H, alpha=None)
         w_map_bign = supervised_unmix(X, H, alpha=0.5,
                                       n_grains=n_grains * 1000, n_iter=2000)
         self.assertLess(float(np.max(np.abs(w_ml - w_map_bign))), 5e-3)
 
     def test_sparsity_on_pure_source(self):
-        """α<1 允许边界解: 纯源样品的 MAP 应把伪源权重压到 ~0 且主源正确"""
+        """For alpha<1, the heuristic should identify pure sources with sparse weights."""
         H = build_source_endmembers()
         rng = np.random.default_rng(5)
         for i in range(3):
@@ -137,7 +139,7 @@ class TestMAPEstimator(unittest.TestCase):
             self.assertGreater(w[i], 0.9)
 
     def test_map_requires_n_grains(self):
-        """alpha 非 None 而缺 n_grains 应显式报错"""
+        """Using alpha=0.5 without n_grains should raise an explicit error."""
         H = build_source_endmembers()
         X = np.array([kde_density(generate_sample(np.array([0.5, 0.3, 0.2]),
                                   rng=np.random.default_rng(1)))])
@@ -145,7 +147,7 @@ class TestMAPEstimator(unittest.TestCase):
             supervised_unmix(X, H, alpha=0.5)
 
     def test_map_rows_on_simplex(self):
-        """MAP 输出应非负且行和 = 1"""
+        """Regularised weights should be nonnegative and sum to one."""
         H = build_source_endmembers()
         weights_true = [[0.4, 0.4, 0.2], [0.05, 0.05, 0.9]]
         X, n_grains = self._make_batch(weights_true, seed=31)
@@ -156,13 +158,13 @@ class TestMAPEstimator(unittest.TestCase):
 
 class TestMetrics(unittest.TestCase):
     def test_top1_perfect_prediction(self):
-        """完美预测下 top1_accuracy 应 = 1.0"""
+        """Perfect predictions should have top1_accuracy = 1.0."""
         true_w = np.array([[0.7, 0.2, 0.1], [0.1, 0.8, 0.1], [0.2, 0.3, 0.5]])
         pred_w = true_w.copy()
         self.assertEqual(top1_accuracy(true_w, pred_w), 1.0)
 
     def test_top1_random_baseline(self):
-        """3 类均匀分布随机预测的 Top-1 应接近 1/3"""
+        """Uniform random predictions for three classes should score near 1/3."""
         rng = np.random.default_rng(0)
         n = 3000
         true_w = rng.dirichlet([0.5, 0.5, 0.5], size=n)
@@ -171,23 +173,23 @@ class TestMetrics(unittest.TestCase):
         self.assertAlmostEqual(acc, 1/3, delta=0.05)
 
     def test_top1_dominant_filters_near_uniform(self):
-        """dominant 子集应严格小于全集(部分样品被过滤)"""
+        """The dominant subset filters samples with less distinct dominant weights."""
         rng = np.random.default_rng(0)
         n = 1000
         true_w = rng.dirichlet([1.0, 1.0, 1.0], size=n)
         pred_w = true_w + rng.normal(0, 0.02, true_w.shape)
         all_acc = top1_accuracy(true_w, pred_w)
         dom_acc = top1_accuracy_dominant(true_w, pred_w, thresh=0.5)
-        # dominant 子集是「易」样品 (主导明确),准确率应 ≥ 全集
+        # This dominant subset should be at least as accurate for these inputs.
         self.assertGreaterEqual(dom_acc, all_acc - 1e-6)
 
     def test_mae_zero_for_perfect(self):
-        """完美预测 MAE = 0"""
+        """Perfect predictions should have MAE = 0."""
         true_w = np.array([[0.5, 0.5, 0.0], [0.2, 0.3, 0.5]])
         self.assertAlmostEqual(weights_mae(true_w, true_w), 0.0, places=6)
 
     def test_r2_one_for_perfect(self):
-        """完美预测 R² = 1"""
+        """Perfect predictions should have R² = 1."""
         true_w = np.array([[0.5, 0.3, 0.2], [0.1, 0.8, 0.1], [0.33, 0.33, 0.34]])
         self.assertAlmostEqual(weights_r2(true_w, true_w), 1.0, places=6)
 
@@ -197,7 +199,7 @@ if __name__ == "__main__":
 
 
 class TestAnalysisGrid(unittest.TestCase):
-    """回归测试: 分析网格必须覆盖数据(2026-08-08 三轮复审发现的实测样品缺陷)."""
+    """Regression tests: the analysis grid must cover all data."""
 
     def test_grid_extends_beyond_default_when_needed(self):
         from dz_unmixing_experiment import analysis_grid, T_GRID
@@ -212,13 +214,13 @@ class TestAnalysisGrid(unittest.TestCase):
         self.assertIs(analysis_grid(ages), T_GRID)
 
     def test_out_of_grid_grains_shift_the_point_estimate(self):
-        """截断网格会让点估计偏移 —— 这正是必须按数据设网格的原因."""
+        """Truncating the age grid shifts point estimates."""
         from dz_unmixing_experiment import (
             analysis_grid, build_source_endmembers, kde_density,
             supervised_unmix, T_GRID)
         rng = np.random.default_rng(3)
         ages = np.concatenate([rng.normal(280, 30, 200),
-                               rng.normal(2700, 60, 40)])   # 40 颗超默认网格
+                               rng.normal(2700, 60, 40)])   # 40 grains beyond the default grid
         w_trunc = supervised_unmix(
             kde_density(ages).reshape(1, -1), build_source_endmembers(),
             alpha=0.5, n_grains=len(ages))[0]
@@ -226,4 +228,4 @@ class TestAnalysisGrid(unittest.TestCase):
         w_full = supervised_unmix(
             kde_density(ages, t_grid=g).reshape(1, -1),
             build_source_endmembers(t_grid=g), alpha=0.5, n_grains=len(ages))[0]
-        self.assertGreater(w_full[2], w_trunc[2] + 0.02)     # 太古宙权重被截断压低
+        self.assertGreater(w_full[2], w_trunc[2] + 0.02)     # Truncation reduces the old-source weight.

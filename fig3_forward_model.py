@@ -1,10 +1,9 @@
 """Fig 3 — Schematic of the supervised forward operator F(w) = wH + ε (Eq. 1).
-R1 revision: 原图画的是早期草稿的广义反演(θ_u/θ_s/θ_r → d_flux/d_seq), 与稿件
-caption 描述的监督式算子不符(X2)——已重设计为 w/H → wH + ε → 样品 KDE。
+Supervised forward operator: w/H → wH + ε → sample KDE.
 
 Shows: tectonic state vector θ = (θ_u, θ_s, θ_r) → F + ε → multi-modal
 observations d = (d_zircon, d_flux, d_seq), with a small reverse arrow
-indicating the MAP inversion direction (Eqs. 4-5).
+indicating the KL-EM inversion direction (Eqs. 4-5).
 
 Output: Fig3_forward_model.png/pdf/eps at MG full-width (174 mm),
 Okabe-Ito colorblind-safe, EPS-safe (no transparency).
@@ -24,7 +23,7 @@ plt.rcParams.update({
     "ps.fonttype": 42,
     "pdf.fonttype": 42,
     # svg.fonttype='none' → text stays as editable <text> SVG elements
-    # for Illustrator handoff (校级课题 phase_n technique).
+    # for Illustrator handoff.
     "svg.fonttype": "none",
 })
 
@@ -54,14 +53,14 @@ def draw_layer(y, h, color, light_color, header):
         (LAYER_LEFT, y), LAYER_W, h,
         linewidth=1.2, edgecolor=color, facecolor=light_color,
     ))
-    head_h = 4
+    head_h = 5
     ax.add_patch(patches.Rectangle(
         (LAYER_LEFT, y + h - head_h), LAYER_W, head_h,
         linewidth=0, edgecolor="none", facecolor=color,
     ))
-    ax.text(LAYER_LEFT + 1, y + h - head_h / 2, header,
-            color="white", fontsize=10.5, fontweight="bold",
-            va="center", ha="left")
+    ax.text(LAYER_LEFT + LAYER_W / 2, y + h - head_h / 2, header,
+            color="white", fontsize=9.5, fontweight="bold",
+            va="center", ha="center")
 
 
 def draw_subbox(x, y, w, h, lines, edge_color, fontsize_lines=None):
@@ -92,7 +91,7 @@ BOT_y, BOT_h =  6, 28     # Sedimentary observations d
 
 # ============ TOP: Tectonic state θ ============
 draw_layer(TOP_y, TOP_h, OKABE["orange"], OKABE_LIGHT["orange"],
-           "  Source endmembers H (fixed) × mixing weights w (unknown)")
+           "Fixed source endmembers H, unknown mixing weights w")
 
 pad = 2
 sub_w = (LAYER_W - 2 * pad - 2 * 2) / 3
@@ -100,11 +99,11 @@ sub_h = TOP_h - 4 - 4
 sub_y = TOP_y + 2
 
 contents_top = [
-    ["S1 arc endmember", r"$h_1$: $\mu$=130 Ma, $\sigma$=15 Ma", r"weight $w_1$"],
-    ["S2 CAOB endmember", r"$h_2$: $\mu$=280 Ma, $\sigma$=30 Ma", r"weight $w_2$"],
-    ["S3 craton endmember", r"$h_3$: $\mu$=1900 Ma, $\sigma$=100 Ma", r"weight $w_3$"],
+    ["S1 magmatic belt", r"$h_1$: $\mu$=130 Ma, $\sigma$=15 Ma", r"weight $w_1$"],
+    ["S2 CAOB basement", r"$h_2$: $\mu$=280 Ma, $\sigma$=30 Ma", r"weight $w_2$"],
+    ["S3 craton basement", r"$h_3$: $\mu$=1900 Ma, $\sigma$=100 Ma", r"weight $w_3$"],
 ]
-fontsizes_top = [[10, 8, 9.5]] * 3   # 参数行缩小防溢出(视觉验证后调整)
+fontsizes_top = [[10, 7.5, 9.5]] * 3   # Smaller parameter text avoids overflow.
 
 for i, lines in enumerate(contents_top):
     x = LAYER_LEFT + pad + i * (sub_w + 2)
@@ -143,28 +142,28 @@ ax.add_patch(FancyArrowPatch(
     arrowstyle="-|>", color=OKABE["blue"], linewidth=2.4, mutation_scale=20,
 ))
 ax.text(inv_x + 2, mid_y,
-        "MAP\ninversion\n(Eqs. 4–5)",
+        "KL-EM\ninversion\n(Eqs. 4–5)",
         fontsize=9, va="center", ha="left", style="italic",
         color=OKABE["blue"], linespacing=1.3)
 
 
 # ============ BOTTOM: Sedimentary observations d ============
 draw_layer(BOT_y, BOT_h, OKABE["green"], OKABE_LIGHT["green"],
-           "  Predicted sample density d   (observed as sample KDE x)")
+           "Predicted sample density d, observed as sample KDE x")
 
 sub_h_b = BOT_h - 4 - 4
 sub_y_b = BOT_y + 2
 
 contents_bot = [
     ["Mixed age density", "simplex-weighted sum", r"$wH$"],
-    ["Observation noise", "multinomial + analytical", r"$\varepsilon$"],
+    ["Observation noise", "counting + analytical", r"$\varepsilon$"],
     ["Sample KDE", "inversion input", r"$x$"],
 ]
 
 for i, lines in enumerate(contents_bot):
     x = LAYER_LEFT + pad + i * (sub_w + 2)
     draw_subbox(x, sub_y_b, sub_w, sub_h_b, lines, OKABE["green"],
-                fontsize_lines=[10, 8.5, 11])
+                fontsize_lines=[10, 8, 11])
 
 
 # ---------------------------------------------------------------- save

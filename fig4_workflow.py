@@ -1,5 +1,5 @@
 """Fig 4 — Workflow / pipeline diagram for the proposed sediment–tectonic
-inversion (operational view of Section 6.2.2).
+inversion workflow.
 
 Four merged stages in a single LTR row. Each stage's body is rendered as
 a stack of independent text rows, so multi-line math (∏, ∝) does not
@@ -25,7 +25,7 @@ plt.rcParams.update({
     "pdf.fonttype": 42,
     # svg.fonttype='none' keeps text as <text> SVG elements referencing the
     # named font (Arial). Illustrator opens these as fully editable text,
-    # NOT as paths. This is the校级课题 phase_n technique for SVG-Illustrator
+    # rather than paths, for SVG-Illustrator
     # handoff. Tradeoff: math via $...$ still renders as paths (mathtext
     # path-rendering), so equation glyphs are not directly editable — but
     # text labels (headers, captions, reference tags) are.
@@ -48,50 +48,49 @@ OKABE_LIGHT = {
 
 FIG_W_IN, FIG_H_IN = 6.85, 4.2
 fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN), dpi=300)
-ax.set_xlim(0, 100); ax.set_ylim(0, 100)
+ax.set_xlim(0, 100); ax.set_ylim(20, 100)
 ax.set_aspect("auto"); ax.axis("off")
 
 
 # ---------------------------------------------------------------- 4 stages
 # Each stage's "rows" is a list of (text, fontsize) rendered as a vertical
 # stack inside the box body area.
-# R1 revision: 四阶段对齐稿件 Eq.1-6 与实际流程(原 d_f/d_s 多模态数据、PIML surrogate
-# N(θ;ψ) 均为早期草稿幽灵内容, 正文无对应 — X2)
+# Four stages follow the implemented unmixing workflow.
 STAGES = [
     {"header_top":    "1. Data",
      "header_bottom": "KDE construction",
      "rows": [
          (r"$X$: sample KDEs", 9.5),
-         (r"$H$: endmember KDEs", 9),
+         (r"$H$: fixed sources", 9),
      ],
-     "ref":           "Sect. 3.1",
+     "ref":           "Input data",
      "color":         "sky"},
 
     {"header_top":    "2. Model",
-     "header_bottom": "F + likelihood",
+     "header_bottom": "forward mixture",
      "rows": [
          (r"$d = wH + \varepsilon$", 9.5),
-         (r"$p(a|w) = \sum_k w_k h_k(a)$", 8.5),
+         (r"$w \in \Delta^{K-1}$", 9),
      ],
-     "ref":           "Eqs. (1)–(2)",
+     "ref":           "Eqs. (1), (3)",
      "color":         "orange"},
 
     {"header_top":    "3. Inversion",
-     "header_bottom": "Dirichlet MAP-EM",
+     "header_bottom": "KL-EM (α = 1)",
      "rows": [
-         (r"$\hat{w} = \arg\max\, p(w|x)$", 9),
-         (r"$w_k \propto [g\,c_k + \alpha - 1]_+$", 8.5),
+         (r"$\min_w D_{\mathrm{KL}}(\tilde{x}\|w\tilde{H})$", 9),
+         (r"$w_k \leftarrow c_k / \sum_j c_j$", 8.5),
      ],
-     "ref":           "Eqs. (3)–(6)",
+     "ref":           "Eqs. (4)–(5)",
      "color":         "green"},
 
     {"header_top":    "4. Validation",
-     "header_bottom": "CV + metrics",
+     "header_bottom": "metrics",
      "rows": [
-         ("5-fold CV;", 10),
-         ("4 accuracy metrics", 9),
+         ("5 partitions;", 10),
+         ("4 accuracy metrics", 8),
      ],
-     "ref":           "Sect. 4.3",
+     "ref":           "Evaluation",
      "color":         "vermilion"},
 ]
 
@@ -167,45 +166,19 @@ for i in range(n - 1):
     ))
 
 
-# ---------------------------------------------------------------- feedback arc (validation → model + inversion)
-# Cubic Bezier U-shape spanning from stage 4 back to stage 2 — visually showing
-# the loop closes the entire forward chain. Arc starts well below boxes and
-# ends well below boxes, with arrowhead pointing back UP into stage 2.
-fb_start_x = margin_x + 3 * (box_w + gap) + box_w / 2  # stage 4 center bottom
-fb_end_x   = margin_x + 1 * (box_w + gap) + box_w / 2  # stage 2 center bottom
-fb_y_top   = box_y - 4                                  # 4 units below box bottom
-fb_y_dip   = 18                                          # arc dips to here
-
-# Bezier path with control points pulling the curve DOWN
-verts = [
-    (fb_start_x, fb_y_top),
-    (fb_start_x, fb_y_dip),
-    (fb_end_x,   fb_y_dip),
-    (fb_end_x,   fb_y_top + 1.5),     # leave room for arrowhead
-]
-codes = [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4]
-ax.add_patch(PathPatch(MplPath(verts, codes),
-                       fill=False, color=OKABE["blue"], linewidth=1.8))
-# Arrowhead at end pointing UP into stage 2 (clearly below the box bottom)
-ax.add_patch(FancyArrowPatch(
-    (fb_end_x, fb_y_top + 1.5),
-    (fb_end_x, fb_y_top - 1.2),
-    arrowstyle="-|>", color=OKABE["blue"],
-    linewidth=1.8, mutation_scale=14,
-))
-
-# Feedback label — centered below the arc dip, on its OWN line
-ax.text((fb_start_x + fb_end_x) / 2, fb_y_dip - 5,
-        "Feedback: validation gaps drive endmember refinement",
-        fontsize=9, style="italic", color=OKABE["blue"],
-        ha="center", va="center")
+# ---------------------------------------------------------------- separate branch note
+# No feedback loop: the benchmark does not refine endmembers from validation
+# results. The grain-level MCMC is a separate analysis, shown as a note.
+ax.text(50, 36,
+        "Separate analysis (not part of KL-EM): grain-level likelihood, Eq. (2), sampled by MCMC",
+        fontsize=9, style="italic", color=OKABE["blue"], ha="center", va="center")
 
 
 # ---------------------------------------------------------------- output line
 # Spaced well below feedback label
-# R1 revision: 原 "tectonic-state posterior / calibrated credible intervals" 为旧稿夸大残留
-ax.text(50, 3,
-        r"Output: MAP mixing weights $\hat{w}$ (posterior verified by MCMC, Sect. 6.4)",
+# Output reports mixing weights.
+ax.text(50, 27,
+        r"Output: KDE-KL mixing weights $\hat{w}$ and evaluation metrics",
         fontsize=10, color="#1A1A1A", ha="center", va="center", weight="bold")
 
 

@@ -28,5 +28,8 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Manuscript-side working dir (never ship in the public repo)
-第一篇_MG_DZ方法/
+# User-downloaded subscription ESM extracts (not redistributed)
+case_study_data/measured/local/
+
+# Reduced smoke outputs are not production scientific results
+quick_outputs/

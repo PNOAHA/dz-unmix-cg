@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Fig 1 for the MG manuscript (Section 5.4) — tectonic basemap of NE Asia
+"""Tectonic basemap of NE Asia
 showing the Cretaceous basins Songliao, Hailar, and Erlian in their
-post-collisional / back-arc tectonic context.
+tectonic setting (interpretation debated; e.g. back-arc extension vs retroforeland).
 
 Tectonic elements:
   - Cratons:  Siberian Craton (north, only southern margin shown);
@@ -15,11 +15,11 @@ Tectonic elements:
 Outputs PDF + PNG + SVG via save_three_formats(), plus an EPS for MG.
 
 History:
-  - v1 (2026-05-11): first cut (QN2025106).
-  - v2 (2026-08-07): C&G R1 revision (稿件新 Fig. 6, R3-1/X3): 新增三个物源区
-    图层(S1 大兴安岭弧带/S2 CAOB 基底/S3 NCC 北缘基底, 用与 Fig.8/9 一致的
-    端元三色 #D55E00/#0072B2/#009E73)+S1/S2/S3 色标徽章; 新增古太平洋海沟
-    (inferred, thrust barbs); 图例撤 land/ocean 行换 "Source areas" 段。
+  - v1 (2026-05-11): initial map.
+  - v2 (2026-08-07): added source-area layers and badges: S1 Great Xing'an
+    Range magmatic belt, S2 CAOB basement, S3 northern NCC basement, using the shared
+    endmember colors #D55E00/#0072B2/#009E73. Added an inferred
+    Palaeo-Pacific trench with thrust barbs and a source-area legend.
 """
 from __future__ import annotations
 
@@ -69,8 +69,8 @@ COASTLINE = [
     (LON_MIN, LAT_MIN),                  # close at SW corner
 ]
 
-# ── 3. Basin polygons — all three are wide-rift / post-collisional family ───
-BASINS_WIDE_RIFT = {
+# ── 3. Basin polygons — Cretaceous basins (tectonic setting debated) ───────
+CRETACEOUS_BASINS = {
     "Songliao": [
         (122.7, 42.0), (123.5, 42.5), (124.5, 43.5), (125.5, 44.5),
         (126.5, 45.5), (127.3, 46.5), (127.5, 47.5), (127.0, 48.7),
@@ -91,17 +91,17 @@ BASINS_WIDE_RIFT = {
 }
 
 # ── 3b. Source areas (endmembers) — v2, R1 revision ─────────────────────────
-# 颜色与稿件 Fig. 8/9 的端元三色一致, 跨图同一性: S1 vermilion / S2 blue / S3 green
+# Shared endmember colors: S1 vermilion / S2 blue / S3 green
 SOURCE_AREA_COLORS = {"S1": "#D55E00", "S2": "#0072B2", "S3": "#009E73"}
 SOURCE_AREAS = {
-    # S1 — Greater Khingan Mesozoic arc belt (NNE 走向, Hailar 与 Songliao 之间)
+    # S1 — Great Xing'an Range Mesozoic magmatic belt (NNE trending, between Hailar and Songliao)
     "S1": [
         (117.8, 42.8), (118.8, 42.7), (120.0, 43.8), (121.3, 45.5),
         (122.2, 47.6), (123.0, 49.5), (123.6, 51.5), (123.4, 53.0),
         (122.0, 52.9), (121.2, 51.2), (120.3, 49.2), (119.2, 47.2),
         (118.2, 45.2), (117.3, 43.6),
     ],
-    # S2 — CAOB Palaeozoic basement (两缝合带之间的宽区, 低透明度 wash)
+    # S2 — CAOB Palaeozoic basement (broad zone between sutures, translucent wash)
     "S2": [
         (LON_MIN, 42.7), (108.0, 42.7), (112.0, 42.9), (115.0, 42.9),
         (118.0, 42.7), (121.0, 42.7), (123.5, 42.3), (128.0, 43.2),
@@ -109,14 +109,14 @@ SOURCE_AREAS = {
         (123.0, 52.6), (118.0, 52.6), (113.0, 52.1), (109.0, 51.0),
         (LON_MIN, 50.6),
     ],
-    # S3 — Archaean–Proterozoic NCC 北缘基底 (Solonker 缝合带以南条带)
+    # S3 — Archaean–Proterozoic northern NCC basement (strip south of Solonker suture)
     "S3": [
         (LON_MIN, 42.3), (108.0, 42.4), (112.0, 42.5), (115.0, 42.5),
         (118.0, 42.3), (121.0, 42.3), (123.3, 41.8), (123.3, 40.5),
         (122.5, 39.2), (121.0, 38.6), (LON_MIN, 38.4),
     ],
 }
-# 徽章位置(避开盆地/标签/线): S1 在弧带北段, S2 在 Erlian 西侧开阔区, S3 在 NCC 带内
+# Badge positions avoid basins, labels, and lines: S1 northern magmatic belt, S2 west of Erlian, S3 within NCC.
 SOURCE_BADGES = [
     (121.9, 51.6, "S1"),
     (108.8, 46.3, "S2"),
@@ -140,7 +140,7 @@ FAULTS = {
         (LON_MIN, 42.5), (108.0, 42.5), (112.0, 42.7), (115.0, 42.7),
         (118.0, 42.5), (121.0, 42.5), (123.5, 42.0),
     ],
-    # Palaeo-Pacific trench — v2: inferred trace of subduction (R3-1 古地理要素)
+    # Palaeo-Pacific trench — v2: inferred trace of subduction
     "Trench": [
         (134.5, 52.0), (133.8, 49.0), (132.8, 46.0), (131.3, 43.0),
         (130.2, 40.5), (129.8, 38.5),
@@ -186,7 +186,7 @@ def build_figure() -> plt.Figure:
         "Arial", "Helvetica", "DejaVu Sans", "Liberation Sans",
     ]
     # svg.fonttype='none' → text stays as editable <text> SVG elements for
-    # Illustrator handoff (校级课题 phase_n technique). Override whatever
+    # Illustrator handoff. Override whatever
     # apply_journal_rcparams set for SVG so the .svg below opens as
     # editable text in Illustrator.
     plt.rcParams["svg.fonttype"] = "none"
@@ -210,8 +210,8 @@ def build_figure() -> plt.Figure:
         edgecolor="#888888", lw=0.6, zorder=1,
     ))
 
-    # ── Source areas (v2, zorder 2 层: 基底/massif 层, 盆地叠于其上) ──
-    # S2 wash 先画(最底), S1 弧带与 S3 条带其上
+    # ── Source areas (zorder 2: basement/massif layer, beneath basins) ──
+    # Draw S2 wash first, then S1 magmatic belt and S3 strip above it.
     ax.add_patch(MplPolygon(
         chaikin_smooth(SOURCE_AREAS["S2"], iterations=3, closed=True),
         closed=True, facecolor=SOURCE_AREA_COLORS["S2"], alpha=0.10,
@@ -229,7 +229,7 @@ def build_figure() -> plt.Figure:
         edgecolor=SOURCE_AREA_COLORS["S3"], lw=0.8, ls=(0, (4, 2)),
         zorder=2.0,
     ))
-    # 色标徽章 S1/S2/S3 (与稿件 Fig. 8/9 端元色一致)
+    # S1/S2/S3 badges use the shared endmember colors.
     for lon, lat, tag in SOURCE_BADGES:
         ax.text(lon, lat, tag, fontsize=8, weight="bold", color="white",
                 ha="center", va="center", zorder=10,
@@ -239,14 +239,14 @@ def build_figure() -> plt.Figure:
 
     # Basins
     add_polygon_collection(
-        ax, BASINS_WIDE_RIFT,
-        facecolor=BASIN_FAMILY_PALETTE["wide_rift"],
+        ax, CRETACEOUS_BASINS,
+        facecolor=BASIN_FAMILY_PALETTE["cretaceous_basin"],
         edgecolor="#5E3F87", lw=0.6, zorder=4, alpha=1.0,
     )
-    # v2: 标签上移离开质心, 避免与 case-study 星重叠(视觉验证发现 "Ha★ar" 问题)
+    # Shift labels above centroids to avoid case-study stars.
     BASIN_LABEL_OFFSET = {"Songliao": (0.0, 0.85), "Hailar": (0.0, 0.80),
                           "Erlian": (0.0, 0.75)}
-    for name, verts in BASINS_WIDE_RIFT.items():
+    for name, verts in CRETACEOUS_BASINS.items():
         cx, cy = polygon_centroid(verts)
         dx, dy = BASIN_LABEL_OFFSET.get(name, (0.0, 0.8))
         ax.text(cx + dx, cy + dy, name, color="#1A1A1A", fontsize=8,
@@ -271,7 +271,7 @@ def build_figure() -> plt.Figure:
             bbox=dict(facecolor="white", edgecolor="none", pad=1.0))
 
     # Case-study stars on basin centroids
-    for name, verts in BASINS_WIDE_RIFT.items():
+    for name, verts in CRETACEOUS_BASINS.items():
         if name in CASE_STUDY_BASINS:
             cx, cy = polygon_centroid(verts)
             case_study_star(ax, cx, cy, size=140, lw=0.6)
@@ -308,7 +308,7 @@ def build_figure() -> plt.Figure:
     legend_ax.axis("off")
     legend_ax.set_xlim(0, 1)
     legend_ax.set_ylim(0, 1)
-    y = 0.96   # v2: 起点上移+行距收紧, 容纳 Source areas 段(audit 溢出修复)
+    y = 0.96   # Raise the starting point and tighten spacing to fit the source-area legend.
 
     def L(s, **kw):
         nonlocal y
@@ -339,8 +339,8 @@ def build_figure() -> plt.Figure:
     y -= 0.012
 
     L("Cretaceous basins", fontsize=8.5, weight="bold")
-    patch_row("Wide-rift / back-arc",
-              BASIN_FAMILY_PALETTE["wide_rift"], "#5E3F87")
+    patch_row("Cretaceous basins (tectonic setting debated)",
+              BASIN_FAMILY_PALETTE["cretaceous_basin"], "#5E3F87")
     legend_ax.scatter([0.07], [y - 0.01], marker="*", s=110,
                       facecolor="#B32020", edgecolor="#400000", lw=0.6,
                       transform=legend_ax.transAxes, clip_on=False)
@@ -354,10 +354,12 @@ def build_figure() -> plt.Figure:
     line_row("Inferred (short-dash)", (0, (3, 3)))
 
     L("Kinematic indicator", fontsize=8.5, weight="bold")
-    legend_ax.text(0.05, y - 0.02,
-                   "→  ←   sinistral\n▲       thrust / suture",
-                   fontsize=7.5, va="top", ha="left", linespacing=1.6)
-    y -= 0.088
+    legend_ax.text(0.02, y - 0.016, "→ ←", fontsize=7.0, va="center", ha="left")
+    legend_ax.text(0.16, y - 0.016, "sinistral", fontsize=7.5, va="center", ha="left")
+    y -= 0.040
+    legend_ax.text(0.065, y - 0.016, "▲", fontsize=7.5, va="center", ha="left")
+    legend_ax.text(0.16, y - 0.016, "thrust / suture", fontsize=7.5, va="center", ha="left")
+    y -= 0.056
 
     L("Plate motion", fontsize=8.5, weight="bold")
     legend_ax.annotate("",
@@ -370,9 +372,9 @@ def build_figure() -> plt.Figure:
                    fontsize=7.5, va="center", ha="left", linespacing=1.2)
     y -= 0.065
 
-    # v2: 撤 land/ocean(自明)换物源区段(R3-1)
+    # Source-area legend
     L("Source areas (endmembers)", fontsize=8.5, weight="bold")
-    patch_row("S1  Greater Khingan arc belt",
+    patch_row("S1  magmatic belt (Great Xing'an Range)",
               SOURCE_AREA_COLORS["S1"], SOURCE_AREA_COLORS["S1"], alpha=0.30)
     patch_row("S2  CAOB Pz basement",
               SOURCE_AREA_COLORS["S2"], SOURCE_AREA_COLORS["S2"], alpha=0.10)

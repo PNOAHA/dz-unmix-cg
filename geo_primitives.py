@@ -48,7 +48,7 @@ OKABE_ITO = {
 BASIN_FAMILY_PALETTE = {
     "passive_rift": "#F4B678",   # warm tan      (E NCC: Jiaolai, Yishu, Hefei)
     "active_rift":  "#E25A5A",   # carmine       (N NCC: Jehol, Luanping)
-    "wide_rift":    "#B284D8",   # lavender      (ECAO: Songliao, Hailar)
+    "cretaceous_basin": "#B284D8",  # lavender  (Cretaceous basins; tectonic setting debated)
     "korea_basin":  "#4DA6A6",   # teal          (Gyeongsang, Eumseong, ...)
     "south_china":  "#D5A35A",   # ochre         (Ganzhou, Jianghan)
     "massif":       "#D9D9D9",   # light grey    (Precambrian)

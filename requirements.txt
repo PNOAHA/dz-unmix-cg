@@ -1,12 +1,18 @@
-# QN2025106 数据平台 Python 依赖
-# 测试环境: Windows 11 + Python 3.13 + miniconda3
+# Python dependencies
+# R2 verification environment: Linux, Python 3 venv with
+#   numpy 2.5.4, scipy 1.18.1, scikit-learn 1.9.1, matplotlib 3.11.2,
+#   detritalpy 1.4.14, pytest 9.2.0
 #
-# 安装:
+# Install:
 #   python -m pip install -r requirements.txt
+# Measured-data extraction scripts additionally need tools/requirements-extraction.txt.
 
 numpy>=1.26
+scipy>=1.11
 scikit-learn>=1.4
 matplotlib>=3.8
+detritalpy==1.4.14   # detritalMixer baseline (baselines.py)
+pytest>=8            # test suite
 
-# Node.js 端依赖 (docx 构建): 见 package.json (n/a, 用全局 npm root)
+# Node.js dependency for document builds (installed globally):
 #   npm install -g docx

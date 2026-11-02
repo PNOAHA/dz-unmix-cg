@@ -8,13 +8,13 @@ that all numbers, tables and figures reported in the manuscript can be
 reproduced from a fresh clone.
 
 Subcommands:
-  run-experiment    5-fold CV benchmark, supervised (MAP) + unsupervised NMF
+  run-experiment    Five evaluation partitions, supervised KL-EM + unsupervised NMF
   sensitivity       75-configuration sensitivity scan (5 seeds x 3 alpha x 5 bw)
-  case-study        four literature-calibrated K1 scenarios (Table 3)
-  mcmc              grain-level MCMC posterior verification (Section 6.4)
-  robustness        eight-condition adverse-conditions matrix (Section 5.5)
-  measured          measured-composite application (Section 6.5)
-  bootstrap         sample-level bootstrap CIs + significance tests (Section 4.4)
+  case-study        four literature-motivated K1 scenarios (Table 3)
+  mcmc              grain-level MCMC posterior verification
+  robustness        eight-condition adverse-conditions matrix
+  measured          measured-composite application
+  bootstrap         sample-level bootstrap CIs + significance tests
   figures           regenerate all manuscript figures (Figs. 1-11) into figures/
   test              run the unit-test suite
   status            list reproducibility deliverables and their presence
@@ -23,12 +23,12 @@ Subcommands:
   list              list all subcommands
 
 Usage:
-  python qn2025106_cli.py <subcommand>
+  python dzunmix_cli.py <subcommand>
 
 Examples:
-  python qn2025106_cli.py core         # headline benchmark + case study + figures
-  python qn2025106_cli.py all          # every reported number, table and figure
-  python qn2025106_cli.py test         # unit tests
+  python dzunmix_cli.py core         # headline benchmark + case study + figures
+  python dzunmix_cli.py all          # every reported number, table and figure
+  python dzunmix_cli.py test         # unit tests
 
 Author: Lujia Pan
 """
@@ -70,8 +70,8 @@ def _run_py(script: str, label: str) -> int:
 # ----------------------------------------------------------------------------
 
 def cmd_run_experiment(args):
-    """5-fold CV benchmark, supervised (MAP) + unsupervised NMF (~30 s)"""
-    return _run_py("dz_unmixing_experiment.py", "benchmark experiment (5-fold CV)")
+    """Five evaluation partitions, supervised KL-EM + unsupervised NMF (~30 s)"""
+    return _run_py("dz_unmixing_experiment.py", "benchmark experiment (five evaluation partitions)")
 
 
 def cmd_sensitivity(args):
@@ -80,27 +80,27 @@ def cmd_sensitivity(args):
 
 
 def cmd_case_study(args):
-    """Four literature-calibrated K1 scenarios -> case_study_results.json + Fig_CS_overview_en"""
+    """Four literature-motivated K1 scenarios -> case_study_results.json + Fig_CS_overview"""
     return _run_py("case_study_demo.py", "NE Asia K1 case study")
 
 
 def cmd_mcmc(args):
-    """Grain-level MCMC posterior verification of the MAP estimates (Section 6.4)"""
+    """Grain-level MCMC comparison with KDE KL-EM estimates"""
     return _run_py("mcmc_validation.py", "MCMC posterior verification")
 
 
 def cmd_robustness(args):
-    """Eight-condition robustness matrix under adverse conditions (Section 5.5)"""
+    """Eight-condition robustness matrix under adverse conditions"""
     return _run_py("robustness_experiments.py", "robustness matrix (8 conditions)")
 
 
 def cmd_measured(args):
-    """Measured-composite application, MAP + MCMC CIs (Section 6.5)"""
+    """Measured-composite application, KL-EM + MCMC CIs"""
     return _run_py("measured_samples_demo.py", "measured-sample application")
 
 
 def cmd_bootstrap(args):
-    """Sample-level bootstrap CIs and significance tests (Section 4.4)"""
+    """Sample-level bootstrap CIs and significance tests"""
     return _run_py("bootstrap_ci.py", "bootstrap confidence intervals")
 
 
@@ -133,8 +133,8 @@ def cmd_figures(args):
 
 
 def cmd_test(args):
-    """Run the unit-test suite (tests/test_dz_unmixing.py)"""
-    test_path = ROOT / "tests" / "test_dz_unmixing.py"
+    """Run the complete pytest unit-test suite (tests/)"""
+    test_path = ROOT / "tests"
     if not test_path.exists():
         print(f"[ERROR] tests not found: {test_path}")
         return 1
@@ -142,7 +142,7 @@ def cmd_test(args):
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
-    rc = subprocess.call([PY, "-m", "unittest", "tests.test_dz_unmixing", "-v"],
+    rc = subprocess.call([PY, "-m", "pytest", "-q", "tests"],
                          cwd=ROOT, env=env)
     status = "[OK]" if rc == 0 else "[X]"
     print(f"[CLI] {status} unit tests done (rc={rc})")
@@ -199,14 +199,14 @@ def cmd_status(args):
 
     deliverables = [
         ("Analysis scripts", [
-            ("dz_unmixing_experiment.py", "benchmark experiment (Section 4)"),
-            ("sensitivity_scan.py",       "sensitivity scan (Section 5)"),
-            ("robustness_experiments.py", "robustness matrix (Section 5.5)"),
-            ("case_study_demo.py",        "case-study scenarios (Section 6)"),
-            ("mcmc_validation.py",        "MCMC verification (Section 6.4)"),
-            ("measured_samples_demo.py",  "measured composites (Section 6.5)"),
-            ("bootstrap_ci.py",           "bootstrap CIs (Section 4.4)"),
-            ("qn2025106_cli.py",          "this CLI"),
+            ("dz_unmixing_experiment.py", "benchmark experiment"),
+            ("sensitivity_scan.py",       "sensitivity scan"),
+            ("robustness_experiments.py", "robustness matrix"),
+            ("case_study_demo.py",        "case-study scenarios"),
+            ("mcmc_validation.py",        "MCMC verification"),
+            ("measured_samples_demo.py",  "measured composites"),
+            ("bootstrap_ci.py",           "bootstrap CIs"),
+            ("dzunmix_cli.py",          "this CLI"),
         ]),
         ("Results", [
             ("dz_unmixing_results.json",      "benchmark results"),
@@ -223,21 +223,22 @@ def cmd_status(args):
             ("case_study_data/Hailar_Damoguaihe_K1.csv",       "scenario 2/4"),
             ("case_study_data/Erlian_Bayanhua_K1.csv",         "scenario 3/4"),
             ("case_study_data/Craton_dominated_K1_synthetic.csv", "scenario 4/4"),
-            ("case_study_data/measured/Erlian_Yu2025_composite.csv",   "measured 1/2 (CC-BY)"),
-            ("case_study_data/measured/Songliao_Li2012_composite.csv", "measured 2/2 (CC-BY)"),
+            ("case_study_data/measured/local/Erlian_Yu2025_composite.csv", "measured 1/2 (local extract, not distributed; coords NR in source)"),
+            ("case_study_data/measured/Songliao_Li2012_OneDZ_disc10.csv", "measured 2/2 (OneDZ CC-BY; discordance <=10%)"),
         ]),
         ("Manuscript figures (figures/)", [
-            ("figures/Fig3_forward_model.png",   "Fig. 1"),
-            ("figures/Fig2_framework.png",       "Fig. 2"),
-            ("figures/Fig4_workflow.png",        "Fig. 3"),
-            ("figures/Fig6_sensitivity_en.png",  "Fig. 4"),
-            ("figures/Fig7_alpha_effect_en.png", "Fig. 5"),
-            ("figures/Fig_robustness.png",       "Fig. 6"),
-            ("figures/Fig1_NEAsia_basemap.png",  "Fig. 7"),
-            ("figures/Fig5_sources_en.png",      "Fig. 8"),
-            ("figures/Fig_CS_overview_en.png",   "Fig. 9"),
-            ("figures/Fig_MCMC_validation.png",  "Fig. 10"),
-            ("figures/Fig_measured.png",         "Fig. 11"),
+            ("figures/Fig3_forward_model.png",      "Fig. 1"),
+            ("figures/Fig2_framework.png",          "Fig. 2"),
+            ("figures/Fig4_workflow.png",           "Fig. 3"),
+            ("figures/Fig_baselines.png",           "Fig. 4"),
+            ("figures/Fig6_sensitivity_en.png",     "Fig. 5"),
+            ("figures/Fig7_alpha_effect_en.png",    "Fig. 6"),
+            ("figures/Fig_robustness.png",          "Fig. 7"),
+            ("figures/Fig1_NEAsia_basemap.png",     "Fig. 8"),
+            ("figures/Fig5_sources_en.png",         "Fig. 9"),
+            ("figures/Fig_CS_overview.png",         "Fig. 10"),
+            ("figures/Fig_MCMC_validation.png",     "Fig. 11"),
+            ("figures/Fig_measured.png",            "Fig. 12"),
         ]),
         ("Metadata", [
             ("README.md",        "repository README"),
@@ -257,12 +258,10 @@ def cmd_status(args):
             pass
 
     if primary_metric is not None:
-        flag = "[OK]" if primary_metric >= 0.85 else "[X]"
-        print(f"\nHeadline metric (Top-1 dominant): {primary_metric:.4f}"
-              f"  vs threshold 0.85  {flag}")
+        print(f"\nHeadline metric (Top-1 dominant): {primary_metric:.4f}")
     else:
         print("\nHeadline metric: not yet computed"
-              " (run 'python qn2025106_cli.py run-experiment')")
+              " (run 'python dzunmix_cli.py run-experiment')")
 
     print()
     for group_name, items in deliverables:
@@ -308,9 +307,9 @@ SUBCMDS = {
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="qn2025106",
+        prog="dzunmix",
         description="dz-unmix-cg reproduction CLI",
-        epilog="e.g.: python qn2025106_cli.py all | python qn2025106_cli.py status",
+        epilog="e.g.: python dzunmix_cli.py all | python dzunmix_cli.py status",
     )
     parser.add_argument("subcommand", nargs="?", default="list",
                         choices=list(SUBCMDS.keys()),

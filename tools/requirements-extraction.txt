@@ -1,0 +1,5 @@
+# Optional dependencies for the measured-data extraction scripts.
+# Install alongside ../requirements.txt.
+pandas
+pyarrow
+python-docx

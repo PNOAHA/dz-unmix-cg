@@ -1,72 +1,183 @@
 {
-  "experiment": "R1-revision-measured-samples",
-  "date": "2026-08-08",
-  "alpha": 0.5,
-  "note": "illustration on published measured composites; no independent quantitative ground truth",
+  "experiment": "R2-revision-measured-samples",
+  "date": "2026-11-02",
+  "alpha_est": 1.0,
+  "alpha_post": 1.0,
+  "quick": false,
+  "n_chains": 4,
+  "n_steps": 30000,
+  "n_burn": 5000,
+  "thin": 5,
+  "point_estimator": "KDE KL-EM with fixed components",
+  "posterior": "Exact grain-level Gaussian-mixture likelihood with Dirichlet(alpha_post=1) prior",
+  "ess_method": "split-chain autocorrelation ESS, initial positive monotone paired sums (not rank-normalized)",
+  "note": "Illustration on published measured composites; no independent quantitative ground truth. KDE-KL point estimates and grain-level posterior summaries use different objectives. Smoke-test diagnostics are not production convergence evidence.",
   "samples": [
     {
-      "file": "Songliao_Li2012_composite.csv",
-      "n_grains": 306,
+      "file": "Songliao_Li2012_OneDZ_disc10.csv",
+      "n": 236,
+      "n_grains": 236,
       "source_doi": "10.1016/j.gr.2012.04.002",
-      "map": [
-        0.16021388855906604,
-        0.4604757666112316,
-        0.3793103448297025
+      "license": "cc-by-4.0 (OneDZ compilation)",
+      "point_estimate": [
+        0.1792556901946513,
+        0.46481210641103254,
+        0.3559322033943163
       ],
+      "point_estimator": "KDE-KL EM (alpha_est=1); not the grain-level posterior MAP",
       "ci95_lo": [
-        0.12742076232015384,
-        0.3896586297901562,
-        0.32672037184400077
+        0.14449796935086537,
+        0.38143237835958693,
+        0.2967976217164194
       ],
       "ci95_hi": [
-        0.21903180786434276,
-        0.508825801615598,
-        0.4337563999775299
+        0.25370997326377137,
+        0.5150758895103636,
+        0.41806602970003176
       ],
       "posterior_median": [
-        0.1708828695422318,
-        0.4494430552876887,
-        0.37854473669734723
+        0.19608664259636036,
+        0.44754403148722655,
+        0.35523073029285057
       ],
-      "rhat_max": 1.0003098581718581,
+      "rhat_max": 1.0004272453604264,
+      "rhat_z_max": 1.000288743755583,
+      "rhat_weights_max": 1.0004272453604264,
+      "rhat_z": [
+        1.0002583355867292,
+        1.000288743755583
+      ],
+      "rhat_weights": [
+        0.9999966745141908,
+        1.000026781447638,
+        1.0004272453604264
+      ],
+      "ess_weights": [
+        10763.380852672635,
+        13213.235404143034,
+        9393.599913637396
+      ],
+      "grid_extension": {
+        "extended": true,
+        "default_min_ma": 50.0,
+        "default_max_ma": 2500.0,
+        "analysis_min_ma": 50.0,
+        "analysis_max_ma": 3135.0,
+        "n_grid_points": 618,
+        "n_grains_above_default": 30,
+        "n_grains_below_default": 0
+      },
       "acceptance": [
-        0.30564,
-        0.28612,
-        0.31836,
-        0.32044
-      ]
+        0.31736,
+        0.27468,
+        0.3286,
+        0.31764
+      ],
+      "label_en": "Songliao Denglouku–Quantou Fms (Li et al., 2012; OneDZ)",
+      "provisional": false,
+      "per_sample_counts": {
+        "SL0929": {
+          "n_analysed": 76,
+          "n_retained": 55
+        },
+        "SL0930": {
+          "n_analysed": 74,
+          "n_retained": 63
+        },
+        "SL0931": {
+          "n_analysed": 81,
+          "n_retained": 64
+        },
+        "SL0932": {
+          "n_analysed": 75,
+          "n_retained": 54
+        }
+      }
     },
     {
-      "file": "Erlian_Yu2025_composite.csv",
+      "file": "local/Erlian_Yu2025_composite.csv",
+      "n": 231,
       "n_grains": 231,
       "source_doi": "10.1007/s12583-023-1820-8",
-      "map": [
-        0.010409291062123944,
-        0.8871941947678452,
-        0.10239651417003073
+      "license": "Extracted locally from the subscription ESM of Yu et al. (2025); not redistributed",
+      "point_estimate": [
+        0.012575554993002062,
+        0.8835283411021405,
+        0.1038961039048574
       ],
+      "point_estimator": "KDE-KL EM (alpha_est=1); not the grain-level posterior MAP",
       "ci95_lo": [
-        0.003705427208625926,
-        0.8343569250538807,
-        0.06995386231203589
+        0.004712102356813854,
+        0.8305680578738762,
+        0.07042035626450656
       ],
       "ci95_hi": [
-        0.034107392591021905,
-        0.9173285503402054,
-        0.14791111149022237
+        0.03733144438195735,
+        0.9150134498866361,
+        0.1501339199335377
       ],
       "posterior_median": [
-        0.013904155648588065,
-        0.8805119944357402,
-        0.10413040018167065
+        0.015828237638887844,
+        0.876910922681379,
+        0.10572691387751856
       ],
-      "rhat_max": 1.00014366315563,
+      "rhat_max": 1.0009481830926352,
+      "rhat_z_max": 1.0009481830926352,
+      "rhat_weights_max": 1.0006928307411473,
+      "rhat_z": [
+        1.0009481830926352,
+        1.0003092654818009
+      ],
+      "rhat_weights": [
+        1.0006928307411473,
+        1.0001539546064124,
+        1.0002722466129441
+      ],
+      "ess_weights": [
+        6346.788964089411,
+        14371.490400284061,
+        10607.181604962585
+      ],
+      "grid_extension": {
+        "extended": false,
+        "default_min_ma": 50.0,
+        "default_max_ma": 2500.0,
+        "analysis_min_ma": 50.0,
+        "analysis_max_ma": 2500.0,
+        "n_grid_points": 491,
+        "n_grains_above_default": 0,
+        "n_grains_below_default": 0
+      },
       "acceptance": [
-        0.29084,
-        0.289,
-        0.31612,
-        0.30904
-      ]
+        0.31048,
+        0.28544,
+        0.32664,
+        0.3122
+      ],
+      "label_en": "western Erlian Saihantala–Erlian Fms (Yu et al., 2025) [provisional]",
+      "provisional": true,
+      "per_sample_counts": {
+        "B02-GS02": {
+          "n_analysed": 50,
+          "n_retained": 47
+        },
+        "B02-GS07": {
+          "n_analysed": 55,
+          "n_retained": 53
+        },
+        "B05-GS02": {
+          "n_analysed": 54,
+          "n_retained": 51
+        },
+        "B05-GS05": {
+          "n_analysed": 47,
+          "n_retained": 45
+        },
+        "B08-GS06": {
+          "n_analysed": 45,
+          "n_retained": 35
+        }
+      }
     }
   ]
 }

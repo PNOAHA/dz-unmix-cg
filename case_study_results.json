@@ -1,14 +1,21 @@
 {
-  "experiment": "QN2025106-IND4-CaseStudy-NEAsia-K1",
-  "date": "2026-08-06 (R1 revision: MAP estimator, alpha=0.5)",
-  "estimator": "supervised MAP (Dirichlet prior, alpha=0.5)",
+  "experiment": "R2-revision-case-study-NEAsia-K1",
+  "date": "2026-11-02 (R2 revision)",
+  "estimator": "supervised KDE KL-EM (fixed components)",
+  "alpha_est": 1.0,
   "n_samples": 4,
   "samples": [
     {
       "name": "Songliao_Yingcheng_K1",
-      "label": "松辽营城组 (K1)",
+      "label": "Songliao Yingcheng Formation (K1)",
       "lit_source": "Wang et al. 2016 Earth-Sci. Rev.; Wang et al. 2022 Natl. Sci. Rev.; Feng & Graham 2023 Geosci. Front.",
-      "interpretation": "K1 弧岩浆活动强盛期,大兴安岭东缘火山弧 (~130 Ma) 是主要碎屑供应源 (~70%); 副源为 CAOB 古生代基底 (~20%) 与少量克拉通古老物源 (~10%).",
+      "interpretation": "Illustrative author-assigned weights represent a dominant eastern Great Xing’an Range magmatic belt (~130 Ma; ~70%), with CAOB Paleozoic basement (~20%) and older cratonic sources (~10%).",
+      "note": "author-assigned semi-synthetic scenario weights",
+      "dominant_domain": true,
+      "true_top1_tie": false,
+      "true_top1_sources": [
+        "S1_arc"
+      ],
       "n_grains": 201,
       "true_w": {
         "S1_arc": 0.7,
@@ -16,20 +23,27 @@
         "S3_NCC": 0.1
       },
       "pred_w": {
-        "S1_arc": 0.7123519336057479,
-        "S2_CAOB": 0.1748659601710618,
-        "S3_NCC": 0.11278210622319025
+        "S1_arc": 0.7095133569560431,
+        "S2_CAOB": 0.17605863214084028,
+        "S3_NCC": 0.11442801090311666
       },
-      "weight_MAE": 0.016756026552625466,
+      "weight_MAE": 0.015960911906106517,
       "argmax_true_source": "S1_arc",
       "argmax_pred_source": "S1_arc",
-      "top1_match": true
+      "top1_match": true,
+      "top1": 1
     },
     {
       "name": "Hailar_Damoguaihe_K1",
-      "label": "海拉尔大磨拐河组 (K1)",
-      "lit_source": "A et al. 2013 Cretac. Res.; Meng et al. 2024 PLoS ONE",
-      "interpretation": "海拉尔实测锆石谱以大兴安岭弧岩浆为主源、CAOB 古生代基底为次 (A 2013; Meng 2024); S3 少量克拉通分量为覆盖权重单纯形而设, 非实测(实测谱无前寒武纪组分).",
+      "label": "Hailar Damoguaihe Formation (K1)",
+      "lit_source": "A et al. 2013 Cretac. Res.",
+      "interpretation": "A et al. (2013) describe a dominant 150–110 Ma Great Xing’an igneous source with sparse older outliers. The 60/30/10 weights are an illustrative author-assigned scenario, not measured source proportions.",
+      "note": "author-assigned scenario weights (illustrative)",
+      "dominant_domain": true,
+      "true_top1_tie": false,
+      "true_top1_sources": [
+        "S1_arc"
+      ],
       "n_grains": 251,
       "true_w": {
         "S1_arc": 0.6,
@@ -37,20 +51,28 @@
         "S3_NCC": 0.1
       },
       "pred_w": {
-        "S1_arc": 0.5357075506014164,
-        "S2_CAOB": 0.37010404234894945,
-        "S3_NCC": 0.09418840704963419
+        "S1_arc": 0.5344953089657638,
+        "S2_CAOB": 0.3698871310386836,
+        "S3_NCC": 0.09561755999555271
       },
-      "weight_MAE": 0.046736028232632953,
+      "weight_MAE": 0.04659142069245569,
       "argmax_true_source": "S1_arc",
       "argmax_pred_source": "S1_arc",
-      "top1_match": true
+      "top1_match": true,
+      "top1": 1
     },
     {
       "name": "Erlian_Bayanhua_K1",
-      "label": "二连巴音花组 (K1)",
+      "label": "Erlian Bayanhua Formation (K1)",
       "lit_source": "Meng et al. 2003 Basin Res.; Guo et al. 2018 J. Asian Earth Sci.; Yu et al. 2025 J. Earth Sci.",
-      "interpretation": "二连盆地距 CAOB 古生代基底更近,中生代弧 (~40%) 与古生代基底 (~40%) 几乎平分, 加 ~20% 克拉通贡献; 注意 Yu et al. 2025 实测西二连谱以 CAOB 250–270 Ma 为主峰, 校准标签本身在此区间有不确定性(稿件 §6.3).",
+      "interpretation": "Illustrative author-assigned weights divide the contribution between the Mesozoic magmatic belt (~40%) and CAOB Paleozoic basement (~40%), with ~20% cratonic input. Yu et al. (2025) report a dominant CAOB peak at 250–270 Ma in western Erlian; source attribution in this interval is uncertain.",
+      "note": "author-assigned semi-synthetic scenario weights",
+      "dominant_domain": false,
+      "true_top1_tie": true,
+      "true_top1_sources": [
+        "S1_arc",
+        "S2_CAOB"
+      ],
       "n_grains": 181,
       "true_w": {
         "S1_arc": 0.4,
@@ -58,20 +80,29 @@
         "S3_NCC": 0.2
       },
       "pred_w": {
-        "S1_arc": 0.31429958214959997,
-        "S2_CAOB": 0.4489315759918358,
-        "S3_NCC": 0.23676884185856414
+        "S1_arc": 0.31446271977855195,
+        "S2_CAOB": 0.4479681801462421,
+        "S3_NCC": 0.2375691000752059
       },
-      "weight_MAE": 0.05713361190026666,
-      "argmax_true_source": "S1_arc",
+      "weight_MAE": 0.05702485348096536,
+      "argmax_true_source": "N/A (tie)",
       "argmax_pred_source": "S2_CAOB",
-      "top1_match": false
+      "top1_match": null,
+      "top1": "N/A (tie)",
+      "posterior_probability_w1_gt_w2": 0.02845,
+      "posterior_probability_source": "Matching alpha_est=1, alpha_post=1 production mcmc_validation_results.json"
     },
     {
       "name": "Craton_dominated_K1_synthetic",
-      "label": "克拉通主导合成端元 (K1)",
+      "label": "Craton-dominated synthetic endmember (K1)",
       "lit_source": "synthetic end-member (no literature anchor)",
-      "interpretation": "为覆盖 S3 主导权重区构造的合成对照端元 — 对应'近克拉通基底、远弧'的几何预期, 不锚定任何实测盆地(稿件 §6.1/D5 口径).",
+      "interpretation": "A synthetic control with author-assigned S3-dominated weights illustrates proximity to cratonic basement and distance from the magmatic belt; it does not represent a measured basin.",
+      "note": "author-assigned semi-synthetic scenario weights",
+      "dominant_domain": true,
+      "true_top1_tie": false,
+      "true_top1_sources": [
+        "S3_NCC"
+      ],
       "n_grains": 221,
       "true_w": {
         "S1_arc": 0.1,
@@ -79,18 +110,24 @@
         "S3_NCC": 0.6
       },
       "pred_w": {
-        "S1_arc": 0.10702484101651097,
-        "S2_CAOB": 0.28477337296234656,
-        "S3_NCC": 0.6082017860211424
+        "S1_arc": 0.10856543714024944,
+        "S2_CAOB": 0.28509839982065205,
+        "S3_NCC": 0.6063361630390985
       },
-      "weight_MAE": 0.010151084691768933,
+      "weight_MAE": 0.009934400119565312,
       "argmax_true_source": "S3_NCC",
       "argmax_pred_source": "S3_NCC",
-      "top1_match": true
+      "top1_match": true,
+      "top1": 1
     }
   ],
-  "overall_top1_match": 0.75,
-  "overall_weight_MAE": 0.0326941878443235,
-  "data_provenance": "literature-grounded synthetic per Wang 2016 / Guo 2018 / Meng 2024 etc.",
-  "note": "User may replace case_study_data/*.csv with real measured zircon data; pipeline unchanged."
+  "overall_top1_match": 1.0,
+  "n_top1_eligible": 3,
+  "top1_note": "Tied target maxima are excluded from descriptive Top-1 accuracy.",
+  "dominant_domain_rule": "max(w_true) >= 0.5",
+  "overall_weight_MAE": 0.03237789654977322,
+  "data_type": "semi-synthetic",
+  "data_provenance": "Author-assigned scenarios informed by Wang 2016 / Guo 2018 / A 2013; fourth scenario is a synthetic endmember.",
+  "note": "User may replace case_study_data/*.csv with real measured zircon data; pipeline unchanged.",
+  "quick": false
 }

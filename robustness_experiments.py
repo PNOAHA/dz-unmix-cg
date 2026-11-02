@@ -1,33 +1,33 @@
 # -*- coding: utf-8 -*-
 """
-R1 revision — 逆风条件鲁棒性实验矩阵 (Reviewer 1 major comment #4)
-==================================================================
+Robustness experiments under adverse conditions.
 
-R1 点名的 adverse conditions 逐项量化(稿件新 §5.5):
-  E1  源重叠      — S2 峰位向 S1 靠拢, Δμ ∈ {150..15} Ma
-  E2  端元错设    — 反演用的 H 带 μ 偏移 δ / σ 错估; 另测端元缺失(3 源数据 2 源反演)
-  E3  源数 K>3   — K=4(加 220 Ma 三叠纪), K=5(再加 500 Ma 早古生代)
-  E4  颗粒数      — n ∈ {30, 60, 100, 200, 400}
-  E5  分析误差    — 年龄乘性噪声 5% / 10% / 20%
-  E6  无主导源+先验错设 — 数据 α ∈ {2, 8}(趋均匀), 估计器仍 α=0.5
-  E7  再旋回      — 比例 ρ 的 S3 二次旋回颗粒混入, 量化 ŵ₃ 偏置
-  E8  多峰端元    — S3 换 1800+2500 Ma 等权双峰克拉通源(NCC 双峰谱);
-                   反演 H 分 matched(双峰行) / 单峰 1900 Ma 错设两变体
+  E1 Source overlap: move S2 toward S1, Δμ ∈ {150..15} Ma.
+  E2 Endmember misspecification: shift μ, rescale σ, or omit an endmember.
+  E3 Source count: K=4 adds a 220 Ma source; K=5 also adds a 500 Ma source.
+  E4 Grain count: n ∈ {30, 60, 100, 200, 400}.
+  E5 Analytical uncertainty: multiplicative age noise 5% / 10% / 20%.
+  E6 Near-uniform mixtures: alpha_data ∈ {2, 8}, alpha_est=1.0.
+  E7 Recycling: add fraction ρ of second-cycle S3 grains and quantify ŵ₃ bias.
+  E8 Multimodal endmember: S3 = 0.7 N(1850, 100) + 0.3 N(320, 30) Ma, i.e. a
+     minor craton mode overlapping S2, fitted with either the matched two-mode
+     H row or a misspecified unimodal 1900 Ma row. The R1 design (equal 1800 and
+     2500 Ma modes, no overlap) is kept as a reference; it is uninformative
+     because KL-EM weights do not depend on the S3 row shape when S3 does not
+     overlap S1/S2.
 
-协议: 每条件 300 合成样品 × 3 seeds; 除被扫参数外全部取基线
-(Δμ=150, δ=0, K=3, n~U(100,300), noise=5%, 数据 α=0.5, 估计器 MAP α=0.5)。
-主指标 = weight MAE(连续, R2-M5 口径), 辅助 = Top-1 dominant。
+Protocol: 300 synthetic samples × three seeds per condition; other parameters
+stay at baseline (Δμ=150, δ=0, K=3, n~U(100,300), noise=5%, alpha_data=0.5,
+estimator KL-EM alpha_est=1.0). Report weight MAE and descriptive Top-1 accuracy.
 
-输出:
-  robustness_results.json
-  figures/Fig_robustness.png/.svg   (6 面板, 稿件 Fig. 6)
-
-跑法: python robustness_experiments.py
-
-作者: 潘路加 — 2026-08-07
+Outputs: robustness_results.json and figures/Fig_robustness.png/.svg.
+Run: python robustness_experiments.py
+Author: Lujia Pan — 2026-08-07
 """
 
+import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -35,7 +35,7 @@ import matplotlib.pyplot as plt
 from matplotlib import rcParams
 
 from dz_unmixing_experiment import (
-    Source, T_GRID, generate_sample, kde_density,
+    ALPHA_EST, Source, T_GRID, generate_sample, kde_density,
     build_source_endmembers, supervised_unmix,
 )
 
@@ -47,7 +47,7 @@ rcParams['svg.fonttype'] = 'none'
 ROOT = Path(__file__).resolve().parent
 SEEDS = (7, 21, 42)
 N_SAMPLES = 300
-ALPHA_EST = 0.5
+ALPHA_DATA = 0.5
 
 BASE_SOURCES = [
     Source("S1", 130.0, 15.0, "arc"),
@@ -57,26 +57,27 @@ BASE_SOURCES = [
 
 
 # ----------------------------------------------------------------------------
-# 通用条件运行器
+# Shared condition runner
 # ----------------------------------------------------------------------------
 
-def run_condition(sources_true, sources_inv=None, alpha_data=0.5,
+def run_condition(sources_true, sources_inv=None, alpha_data=ALPHA_DATA,
                   n_grains_range=(100, 300), noise_pct=0.05,
-                  recycle_rho=0.0, recycle_src=2, seeds=SEEDS):
-    """跑一个条件, 返回跨 seed 的指标均值±std.
+                  recycle_rho=0.0, recycle_src=2, seeds=SEEDS, n_samples=N_SAMPLES):
+    """Run one condition and return metric means ± SD across seeds.
 
-    recycle_rho: 二次旋回颗粒比例 — 生成时把有效权重设为
-                 (1-ρ)·w + ρ·e_recycle, 但指标对 first-cycle 真值 w 评估."""
+    recycle_rho: second-cycle grain fraction; generate with effective weights
+                 (1-ρ)·w + ρ·e_recycle, but evaluate against first-cycle target weights w."""
     if sources_inv is None:
         sources_inv = sources_true
     K_true = len(sources_true)
     K_inv = len(sources_inv)
     H = build_source_endmembers(sources_inv)
 
-    mae_l, top1d_l, top1a_l, w3bias_l = [], [], [], []
+    mae_l, top1d_l, top1a_l, w3bias_l, construction_bias_l = [], [], [], [], []
+    n_dom_total, n_total = 0, 0
     for seed in seeds:
         rng = np.random.default_rng(seed)
-        true_w = rng.dirichlet(np.full(K_true, alpha_data), size=N_SAMPLES)
+        true_w = rng.dirichlet(np.full(K_true, alpha_data), size=n_samples)
         if recycle_rho > 0:
             e = np.zeros(K_true); e[recycle_src] = 1.0
             gen_w = (1 - recycle_rho) * true_w + recycle_rho * e
@@ -88,65 +89,96 @@ def run_condition(sources_true, sources_inv=None, alpha_data=0.5,
         X = np.array([kde_density(a) for a in ages_list])
         n_grains = np.array([len(a) for a in ages_list])
         pred = supervised_unmix(X, H, alpha=ALPHA_EST, n_grains=n_grains)
-        if K_inv < K_true:            # 端元缺失: 缺的分量记 0
-            pad = np.zeros((N_SAMPLES, K_true - K_inv))
+        if K_inv < K_true:            # Missing endmember: assign zero to omitted components
+            pad = np.zeros((n_samples, K_true - K_inv))
             pred = np.hstack([pred, pad])
 
         mae_l.append(float(np.mean(np.abs(true_w - pred))))
         dom = np.max(true_w, axis=1) >= 0.5
+        n_dom_total += int(dom.sum()); n_total += int(len(dom))
         hit = np.argmax(true_w, axis=1) == np.argmax(pred, axis=1)
         top1d_l.append(float(np.mean(hit[dom])) if dom.any() else np.nan)
         top1a_l.append(float(np.mean(hit)))
         if recycle_rho >= 0 and K_true == 3:
             w3bias_l.append(float(np.mean(pred[:, 2] - true_w[:, 2])))
+            if recycle_src == 2:
+                construction_bias_l.append(float(np.mean(recycle_rho * (1 - true_w[:, 2]))))
 
     def ms(v):
-        return float(np.nanmean(v)), float(np.nanstd(v))
-    out = {}
+        finite = np.asarray(v, dtype=float)
+        finite = finite[np.isfinite(finite)]
+        return (float(finite.mean()), float(finite.std())) if finite.size else (None, None)
+    out = {"alpha_data": alpha_data, "alpha_est": ALPHA_EST,
+           "n_dom_total": n_dom_total, "n_total": n_total}
     out["mae"], out["mae_std"] = ms(mae_l)
     out["top1_dom"], out["top1_dom_std"] = ms(top1d_l)
     out["top1_all"], out["top1_all_std"] = ms(top1a_l)
     if w3bias_l:
         out["w3_bias"], out["w3_bias_std"] = ms(w3bias_l)
+    if construction_bias_l:
+        out["construction_identity_mean_bias"], out["construction_identity_std"] = ms(construction_bias_l)
+        out["recycling_note"] = "Construction identity: gen_w3 - w3 = rho*(1 - w3); the fitted w3_bias also includes estimation error."
     return out
 
 
-def run_multimodal(matched=True, seeds=SEEDS):
-    """E8 — 多峰端元: S3 = 1800 + 2500 Ma 等权双峰克拉通源.
+E8_DESIGNS = {
+    # Informative design: a minor S3 mode overlaps S2 (280 +/- 30 Ma).
+    "overlap_S2": {"modes": ((1850.0, 100.0), (320.0, 30.0)), "fractions": (0.7, 0.3)},
+    # Reference design (R1): both S3 modes far from S1/S2. KL-EM weights are then
+    # invariant to the S3 row shape, so matched and unimodal H agree to rounding.
+    "disjoint_reference": {"modes": ((1800.0, 100.0), (2500.0, 100.0)), "fractions": (0.5, 0.5)},
+}
 
-    生成端用 4 分量源(S3 真值权重对半劈给两峰), 指标对 3 维真值评估.
-    matched=True: 反演 H 的 S3 行 = 双峰混合密度(两单峰行等权和, 仍单位面积);
-    matched=False: 反演仍用基线单峰 1900 Ma 行 —— 端元形状错设 stress."""
+
+def run_multimodal(matched=True, design="overlap_S2", seeds=SEEDS, n_samples=N_SAMPLES):
+    """E8: multimodal S3 endmember.
+
+    Data are generated from a four-component library in which the S3 weight is
+    split between two S3 modes with fixed fractions; metrics use the 3-source truth.
+    matched=True: the fitted S3 row is the same two-mode mixture density.
+    matched=False: the fitted S3 row is the baseline unimodal 1900 +/- 100 Ma row.
+    """
+    cfg = E8_DESIGNS[design]
+    (m_a, s_a), (m_b, s_b) = cfg["modes"]
+    f_a, f_b = cfg["fractions"]
     s4 = [Source("S1", 130.0, 15.0, "arc"), Source("S2", 280.0, 30.0, "CAOB"),
-          Source("S3a", 1800.0, 100.0, "craton"), Source("S3b", 2500.0, 100.0, "craton")]
+          Source("S3a", m_a, s_a, "craton"), Source("S3b", m_b, s_b, "craton")]
     H4 = build_source_endmembers(s4)
     if matched:
-        H = np.vstack([H4[0], H4[1], 0.5 * (H4[2] + H4[3])])
+        H = np.vstack([H4[0], H4[1], f_a * H4[2] + f_b * H4[3]])
     else:
         H = build_source_endmembers(BASE_SOURCES)
 
-    mae_l, top1d_l, top1a_l = [], [], []
+    mae_l, top1d_l, top1a_l, w3bias_l = [], [], [], []
+    n_dom_total, n_total = 0, 0
     for seed in seeds:
         rng = np.random.default_rng(seed)
-        true_w = rng.dirichlet(np.full(3, 0.5), size=N_SAMPLES)
+        true_w = rng.dirichlet(np.full(3, ALPHA_DATA), size=n_samples)
         gen_w = np.column_stack([true_w[:, 0], true_w[:, 1],
-                                 0.5 * true_w[:, 2], 0.5 * true_w[:, 2]])
+                                 f_a * true_w[:, 2], f_b * true_w[:, 2]])
         ages_list = [generate_sample(w, sources=s4, rng=rng) for w in gen_w]
         X = np.array([kde_density(a) for a in ages_list])
         n_grains = np.array([len(a) for a in ages_list])
         pred = supervised_unmix(X, H, alpha=ALPHA_EST, n_grains=n_grains)
         mae_l.append(float(np.mean(np.abs(true_w - pred))))
         dom = np.max(true_w, axis=1) >= 0.5
+        n_dom_total += int(dom.sum()); n_total += int(len(dom))
         hit = np.argmax(true_w, axis=1) == np.argmax(pred, axis=1)
         top1d_l.append(float(np.mean(hit[dom])) if dom.any() else np.nan)
         top1a_l.append(float(np.mean(hit)))
+        w3bias_l.append(float(np.mean(pred[:, 2] - true_w[:, 2])))
 
     def ms(v):
-        return float(np.nanmean(v)), float(np.nanstd(v))
-    out = {}
+        finite = np.asarray(v, dtype=float)
+        finite = finite[np.isfinite(finite)]
+        return (float(finite.mean()), float(finite.std())) if finite.size else (None, None)
+    out = {"alpha_data": ALPHA_DATA, "alpha_est": ALPHA_EST, "design": design,
+           "S3_modes_Ma": [list(m) for m in cfg["modes"]], "S3_mode_fractions": list(cfg["fractions"]),
+           "n_dom_total": n_dom_total, "n_total": n_total}
     out["mae"], out["mae_std"] = ms(mae_l)
     out["top1_dom"], out["top1_dom_std"] = ms(top1d_l)
     out["top1_all"], out["top1_all_std"] = ms(top1a_l)
+    out["w3_bias"], out["w3_bias_std"] = ms(w3bias_l)
     return out
 
 
@@ -159,46 +191,56 @@ def src(mu1=130.0, mu2=280.0, sig_scale=1.0):
 
 
 # ----------------------------------------------------------------------------
-# 实验矩阵
+# Experiment matrix
 # ----------------------------------------------------------------------------
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="R2 robustness matrix with fixed alpha_est=1.")
+    parser.add_argument("--quick", action="store_true", help="All conditions with 3 samples and one seed; smoke testing only.")
+    parser.add_argument("--output-dir", type=Path, help="Directory for JSON and a figures/ subdirectory (default: repository root).")
+    args = parser.parse_args(argv)
+    output_dir = args.output_dir or (ROOT / "quick_outputs" / "robustness" if args.quick else ROOT)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    n_samples = 3 if args.quick else N_SAMPLES
+    seeds = (SEEDS[0],) if args.quick else SEEDS
+    condition = partial(run_condition, n_samples=n_samples, seeds=seeds)
+    multimodal = partial(run_multimodal, n_samples=n_samples, seeds=seeds)
     R = {}
     print("[baseline]")
-    R["baseline"] = run_condition(BASE_SOURCES)
+    R["baseline"] = condition(BASE_SOURCES)
     print("  ", R["baseline"])
 
-    # E1 — 源重叠: S2 峰位靠向 S1
+    # E1: source overlap; move the S2 peak toward S1
     print("[E1 overlap]")
     R["E1_overlap"] = []
     for dmu in [150, 120, 90, 60, 45, 30, 15]:
-        r = run_condition(src(mu2=130.0 + dmu))
+        r = condition(src(mu2=130.0 + dmu))
         r["delta_mu"] = dmu
         r["sep_norm"] = dmu / 45.0        # Δμ/(σ1+σ2)
         R["E1_overlap"].append(r)
         print(f"  Δμ={dmu:4d}  MAE={r['mae']:.4f}  Top1dom={r['top1_dom']:.3f}")
 
-    # E2a — 端元 μ 错设: 反演 H 的 S1 峰位偏移 δ
+    # E2a: shift the S1 peak in the fitted H by δ
     print("[E2a mu misspecification]")
     R["E2_mu_misspec"] = []
     for delta in [-40, -20, -10, 0, 10, 20, 40]:
-        r = run_condition(BASE_SOURCES, sources_inv=src(mu1=130.0 + delta))
+        r = condition(BASE_SOURCES, sources_inv=src(mu1=130.0 + delta))
         r["delta"] = delta
         R["E2_mu_misspec"].append(r)
         print(f"  δ={delta:+3d}  MAE={r['mae']:.4f}")
 
-    # E2b — 端元 σ 错估(反演 H 全源 σ ×factor)
+    # E2b: multiply every source σ in the fitted H by factor
     print("[E2b sigma misspecification]")
     R["E2_sigma_misspec"] = []
     for f in [0.5, 1.0, 2.0]:
-        r = run_condition(BASE_SOURCES, sources_inv=src(sig_scale=f))
+        r = condition(BASE_SOURCES, sources_inv=src(sig_scale=f))
         r["sig_factor"] = f
         R["E2_sigma_misspec"].append(r)
         print(f"  σ×{f}  MAE={r['mae']:.4f}")
 
-    # E2c — 端元缺失: 3 源数据, 2 源反演(丢 S3)
+    # E2c: fit three-source data with two sources, omitting S3
     print("[E2c missing endmember]")
-    R["E2_missing"] = run_condition(BASE_SOURCES, sources_inv=BASE_SOURCES[:2])
+    R["E2_missing"] = condition(BASE_SOURCES, sources_inv=BASE_SOURCES[:2])
     print("  ", R["E2_missing"])
 
     # E3 — K>3
@@ -208,72 +250,83 @@ def main():
     K5 = K4 + [Source("S4", 500.0, 50.0, "")]
     R["E3_K"] = []
     for K, s in [(3, BASE_SOURCES), (4, K4), (5, K5)]:
-        r = run_condition(s)
+        r = condition(s)
         r["K"] = K
         R["E3_K"].append(r)
         print(f"  K={K}  MAE={r['mae']:.4f}  Top1dom={r['top1_dom']:.3f}")
 
-    # E4 — 颗粒数
+    # E4: grain count
     print("[E4 grain count]")
     R["E4_grains"] = []
     for n in [30, 60, 100, 200, 400]:
-        r = run_condition(BASE_SOURCES, n_grains_range=(n, n + 1))
+        r = condition(BASE_SOURCES, n_grains_range=(n, n + 1))
         r["n_grains"] = n
         R["E4_grains"].append(r)
         print(f"  n={n:3d}  MAE={r['mae']:.4f}")
 
-    # E5 — 分析误差
+    # E5: analytical uncertainty
     print("[E5 noise]")
     R["E5_noise"] = []
     for p in [0.05, 0.10, 0.20]:
-        r = run_condition(BASE_SOURCES, noise_pct=p)
+        r = condition(BASE_SOURCES, noise_pct=p)
         r["noise_pct"] = p
         R["E5_noise"].append(r)
         print(f"  noise={p:.2f}  MAE={r['mae']:.4f}")
 
-    # E6 — 无主导源 + 先验错设(数据 α 趋均匀, 估计器仍 0.5)
-    print("[E6 near-uniform mixtures / prior misspec]")
+    # E6 — Near-uniform generation weights with alpha_est fixed at 1.0.
+    print("[E6 near-uniform mixtures / fixed alpha_est=1.0]")
     R["E6_uniform"] = []
     for a in [0.5, 2.0, 8.0]:
-        r = run_condition(BASE_SOURCES, alpha_data=a)
+        r = condition(BASE_SOURCES, alpha_data=a)
         r["alpha_data"] = a
         R["E6_uniform"].append(r)
         print(f"  α_data={a}  MAE={r['mae']:.4f}  Top1all={r['top1_all']:.3f}")
 
-    # E7 — 再旋回
+    # E7: recycling
     print("[E7 recycling]")
     R["E7_recycle"] = []
     for rho in [0.0, 0.1, 0.2, 0.4]:
-        r = run_condition(BASE_SOURCES, recycle_rho=rho)
+        r = condition(BASE_SOURCES, recycle_rho=rho)
         r["rho"] = rho
         R["E7_recycle"].append(r)
         print(f"  ρ={rho:.1f}  MAE={r['mae']:.4f}  w3_bias={r['w3_bias']:+.4f}")
 
-    # E8 — 多峰端元(matched 双峰 H / 单峰 1900 Ma 错设 H)
+    # E8: matched bimodal H versus misspecified unimodal 1900 Ma H
     print("[E8 multimodal endmember]")
     R["E8_multimodal"] = {
-        "matched": run_multimodal(matched=True),
-        "unimodal_H": run_multimodal(matched=False),
+        "matched": multimodal(matched=True),
+        "unimodal_H": multimodal(matched=False),
+        "disjoint_reference": {
+            "matched": multimodal(matched=True, design="disjoint_reference"),
+            "unimodal_H": multimodal(matched=False, design="disjoint_reference"),
+        },
     }
-    print("  matched    MAE={mae:.4f}  Top1dom={top1_dom:.3f}".format(**R["E8_multimodal"]["matched"]))
-    print("  unimodal_H MAE={mae:.4f}  Top1dom={top1_dom:.3f}".format(**R["E8_multimodal"]["unimodal_H"]))
+    for key in ("matched", "unimodal_H"):
+        print("  overlap_S2 {:<10s} MAE={mae:.4f}  Top1dom={top1_dom:.3f}  w3_bias={w3_bias:+.4f}".format(
+            key, **R["E8_multimodal"][key]))
+        print("  disjoint   {:<10s} MAE={mae:.4f}  Top1dom={top1_dom:.3f}".format(
+            key, **R["E8_multimodal"]["disjoint_reference"][key]))
 
-    with open("robustness_results.json", "w", encoding="utf-8") as f:
-        json.dump({"experiment": "R1-revision-robustness-matrix",
-                   "date": "2026-08-08", "n_samples": N_SAMPLES,
-                   "seeds": list(SEEDS), "alpha_est": ALPHA_EST,
-                   "results": R}, f, ensure_ascii=False, indent=2)
-    print("写  robustness_results.json")
-
-    plot_figure(R)
+    out_json = output_dir / "robustness_results.json"
+    with out_json.open("w", encoding="utf-8") as f:
+        json.dump({"experiment": "R2-revision-robustness-matrix",
+                   "date": "2026-11-02", "n_samples": n_samples,
+                   "seeds": list(seeds), "alpha_data": ALPHA_DATA,
+                   "alpha_est": ALPHA_EST, "quick": args.quick,
+                   "notes": ["Recycling is constructed as gen_w=(1-rho)*w+rho*e3, so gen_w3-w3=rho*(1 - w3) is a construction identity, not an independently validated empirical law.",
+                             "With symmetric Dirichlet weights E[w3]=1/3, so the population-mean construction shift is 2*rho/3; fitted bias also includes estimation error."],
+                   "results": R}, f, ensure_ascii=False, indent=2, allow_nan=False)
+    print(f"Wrote {out_json}")
+    plot_figure(R, output_dir / "figures" / "Fig_robustness.png", dpi=100 if args.quick else 400)
+    return R
 
 
 # ----------------------------------------------------------------------------
-# 6 面板图 (稿件候选 Fig. 10)
+# Six-panel figure
 # ----------------------------------------------------------------------------
 
-def plot_figure(R):
-    fig, axes = plt.subplots(3, 2, figsize=(7.48, 8.0), dpi=400)
+def plot_figure(R, fig_path=ROOT / "figures" / "Fig_robustness.png", dpi=400):
+    fig, axes = plt.subplots(3, 2, figsize=(7.48, 8.0), dpi=dpi)
     C = "#0072B2"; C2 = "#D55E00"
 
     # (a) E1 overlap
@@ -282,9 +335,6 @@ def plot_figure(R):
     ys = [r["mae"] for r in R["E1_overlap"]]
     es = [r["mae_std"] for r in R["E1_overlap"]]
     ax.errorbar(xs, ys, yerr=es, marker="o", color=C, lw=1.5, capsize=3)
-    ax.axvline(1.0, color="#999999", ls=":", lw=1)
-    ax.text(1.1, 0.062, "$\\Delta\\mu = \\sigma_1{+}\\sigma_2$",
-            fontsize=7.5, color="#666666", ha="left", va="center")
     ax.set_xlabel(r"Source separation $\Delta\mu / (\sigma_1 + \sigma_2)$")
     ax.set_ylabel("Weight MAE")
     ax.set_title("(a) Source overlap", loc="left", fontsize=10)
@@ -326,7 +376,7 @@ def plot_figure(R):
     ax.legend(fontsize=8, frameon=False)
     ax.set_title("(d) Grain count", loc="left", fontsize=10)
 
-    # (e) E5 noise + E6 uniform 合并面板: 两组柱
+    # (e) Analytical noise panel
     ax = axes[2, 0]
     labels = [f"{int(r['noise_pct']*100)}%" for r in R["E5_noise"]]
     ys = [r["mae"] for r in R["E5_noise"]]
@@ -337,7 +387,7 @@ def plot_figure(R):
     ax.set_ylabel("Weight MAE")
     ax.set_title("(e) Analytical uncertainty", loc="left", fontsize=10)
 
-    # (f) E7 recycling: bias + MAE 双线
+    # (f) E7 recycling: bias and MAE curves
     ax = axes[2, 1]
     xs = [r["rho"] for r in R["E7_recycle"]]
     b = [r["w3_bias"] for r in R["E7_recycle"]]
@@ -349,7 +399,7 @@ def plot_figure(R):
                 marker="o", color=C, lw=1.5, capsize=3, label="weight MAE")
     guide = [rho * (1 - 1/3) for rho in xs]     # E[ρ(1−w₃)] with E[w₃]=1/3
     ax.plot(xs, guide, ls="--", color="#999999", lw=1.2,
-            label=r"$\rho\,(1-\bar{w}_3)$")
+            label=r"Construction identity: $2\rho/3$")
     ax.set_xlabel(r"Recycled fraction $\rho$ (second-cycle S3)")
     ax.set_ylabel("Weight MAE  /  bias")
     ax.legend(fontsize=8, frameon=False)
@@ -361,11 +411,12 @@ def plot_figure(R):
         ax.spines["right"].set_visible(False)
 
     fig.tight_layout()
-    out = ROOT / "figures" / "Fig_robustness.png"
-    fig.savefig(out, dpi=400, bbox_inches="tight")
+    out = Path(fig_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=dpi, bbox_inches="tight")
     fig.savefig(out.with_suffix(".svg"), bbox_inches="tight")
     plt.close(fig)
-    print(f"写  {out}")
+    print(f"Wrote {out} and SVG")
 
 
 if __name__ == "__main__":

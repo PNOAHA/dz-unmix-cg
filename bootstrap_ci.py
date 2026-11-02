@@ -1,17 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-R1 revision — 样本级 bootstrap 置信区间 (Reviewer 2 major comment #5)
-====================================================================
+Sample-level bootstrap confidence intervals for the R2 estimator comparison.
 
-对 5-fold CV 的 1000 个 out-of-fold 预测(supervised MAP vs unsupervised
-baseline)做样本级 bootstrap(B=10,000), 输出:
-  - 每方法每指标(Top-1 dom / MAE / R²)的 95% percentile CI
-  - 方法间差异 Δ = sup − unsup 的 95% CI 与双侧经验 p 值
+Pool predictions from five evaluation partitions (the unsupervised baseline
+alone fits training folds), then bootstrap samples B=10,000 times. Report
+95% percentile intervals and two-sided empirical p values. Every difference
+is metric(supervised KL-EM) minus metric(unsupervised): a negative MAE
+difference favors supervised estimation; positive Top-1 and R² differences
+do so. Synthetic alpha_data=0.5 and estimator alpha_est=1.0 are independent.
 
-跑法: python bootstrap_ci.py
-输出: bootstrap_ci_results.json
-
-作者: 潘路加 — 2026-08-07
+Run: python bootstrap_ci.py
+Output: bootstrap_ci_results.json
 """
 
 import json
@@ -27,12 +26,13 @@ from dz_unmixing_experiment import (
 
 SEED = 42
 B = 10_000
-ALPHA_MAP = 0.5
+ALPHA_DATA = 0.5
+ALPHA_EST = 1.0
 
 
 def collect_oof_predictions():
-    """5-fold CV, 汇集全部 1000 个样本的 out-of-fold 预测(两方法)."""
-    ages_list, true_w = generate_dataset(n_samples=1000, seed=SEED)
+    """Pool five evaluation partitions; only the baseline fits training folds."""
+    ages_list, true_w = generate_dataset(n_samples=1000, dirichlet_alpha=ALPHA_DATA, seed=SEED)
     X = np.array([kde_density(a) for a in ages_list])
     n_grains = np.array([len(a) for a in ages_list])
     H = build_source_endmembers()
@@ -45,13 +45,13 @@ def collect_oof_predictions():
         perm = align_endmembers(nmf)
         pred_unsup[te_idx] = predict_weights(X[te_idx], nmf)[:, perm]
         pred_sup[te_idx] = supervised_unmix(
-            X[te_idx], H, alpha=ALPHA_MAP, n_grains=n_grains[te_idx])
-        print(f"  fold {fold_i} done")
+            X[te_idx], H, alpha=ALPHA_EST, n_grains=n_grains[te_idx])
+        print(f"  evaluation partition {fold_i} done")
     return true_w, pred_sup, pred_unsup
 
 
 def per_sample_stats(true_w, pred_w):
-    """每样本的指标构件: dominant 命中(bool, 仅 dominant 子集有效)/绝对误差"""
+    """Per-sample metric components: dominant hit (bool, dominant subset only) / absolute error."""
     dom_mask = np.max(true_w, axis=1) >= 0.5
     hit = (np.argmax(true_w, axis=1) == np.argmax(pred_w, axis=1))
     abs_err = np.mean(np.abs(true_w - pred_w), axis=1)   # per-sample MAE
@@ -59,7 +59,7 @@ def per_sample_stats(true_w, pred_w):
 
 
 def r2_vw(true_w, pred_w):
-    """variance-weighted multi-output R² (与主实验同口径, 纯 numpy)"""
+    """Variance-weighted multi-output R² (same definition as the main experiment; NumPy only)."""
     ss_res = np.sum((true_w - pred_w) ** 2, axis=0)
     ss_tot = np.sum((true_w - true_w.mean(axis=0)) ** 2, axis=0)
     w = ss_tot / ss_tot.sum()
@@ -74,7 +74,7 @@ def bootstrap(true_w, pred_sup, pred_unsup):
 
     stats = {k: [] for k in
              ["top1_dom_s", "top1_dom_u", "mae_s", "mae_u", "r2_s", "r2_u",
-              "d_top1", "d_mae", "d_r2"]}
+              "delta_top1_dom_sup_minus_unsup", "delta_mae_sup_minus_unsup", "delta_r2_sup_minus_unsup"]}
     for _ in range(B):
         idx = rng.integers(0, n, n)
         m = dom_mask[idx]
@@ -87,52 +87,56 @@ def bootstrap(true_w, pred_sup, pred_unsup):
         stats["top1_dom_s"].append(t_s); stats["top1_dom_u"].append(t_u)
         stats["mae_s"].append(e_s);      stats["mae_u"].append(e_u)
         stats["r2_s"].append(q_s);       stats["r2_u"].append(q_u)
-        stats["d_top1"].append(t_s - t_u)
-        stats["d_mae"].append(e_u - e_s)     # 正 = supervised 更好
-        stats["d_r2"].append(q_s - q_u)
+        stats["delta_top1_dom_sup_minus_unsup"].append(t_s - t_u)
+        stats["delta_mae_sup_minus_unsup"].append(e_s - e_u)     # Negative means supervised has lower error.
+        stats["delta_r2_sup_minus_unsup"].append(q_s - q_u)
 
     def ci(v):
         v = np.asarray(v)
         return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
 
     def pval(v):
-        """双侧经验 p: 2·min(P(Δ≤0), P(Δ≥0)), 加一防零"""
+        """Two-sided empirical p: 2·min(P(Δ≤0), P(Δ≥0)), with add-one correction."""
         v = np.asarray(v)
         lo = (np.sum(v <= 0) + 1) / (len(v) + 1)
         hi = (np.sum(v >= 0) + 1) / (len(v) + 1)
         return float(min(1.0, 2 * min(lo, hi)))
 
-    # 点估计(全样本)
+    # Point estimates (all samples)
     point = {
         "top1_dom_s": float(np.mean(hit_s[dom_mask])),
         "top1_dom_u": float(np.mean(hit_u[dom_mask])),
         "mae_s": float(np.mean(err_s)), "mae_u": float(np.mean(err_u)),
         "r2_s": r2_vw(true_w, pred_sup), "r2_u": r2_vw(true_w, pred_unsup),
     }
-    out = {"B": B, "n": n, "point": point,
+    out = {"B": B, "n": n, "alpha_data": ALPHA_DATA, "alpha_est": ALPHA_EST,
+           "evaluation_partitions": 5,
+           "delta_definition": "metric(supervised) - metric(unsupervised)",
+           "delta_note": "Negative delta MAE favors supervised; positive delta Top1/R2 favors supervised.",
+           "point": point,
            "ci95": {k: ci(v) for k, v in stats.items()},
-           "p_two_sided": {k: pval(stats[k]) for k in ["d_top1", "d_mae", "d_r2"]}}
+           "p_two_sided": {k: pval(stats[k]) for k in ["delta_top1_dom_sup_minus_unsup", "delta_mae_sup_minus_unsup", "delta_r2_sup_minus_unsup"]}}
     return out
 
 
 def main():
-    print("collecting out-of-fold predictions (5-fold CV, both methods)...")
+    print("collecting five evaluation partitions (baseline fits training folds)...")
     true_w, pred_sup, pred_unsup = collect_oof_predictions()
     print(f"bootstrap B={B} ...")
     out = bootstrap(true_w, pred_sup, pred_unsup)
 
     p = out["point"]; c = out["ci95"]
-    print(f"\nSupervised MAP : Top1_dom {p['top1_dom_s']:.4f} CI {c['top1_dom_s']}")
+    print(f"\nSupervised KL-EM: Top1_dom {p['top1_dom_s']:.4f} CI {c['top1_dom_s']}")
     print(f"Unsupervised   : Top1_dom {p['top1_dom_u']:.4f} CI {c['top1_dom_u']}")
     print(f"MAE  sup {p['mae_s']:.4f} {c['mae_s']}  unsup {p['mae_u']:.4f} {c['mae_u']}")
     print(f"R²   sup {p['r2_s']:.4f} {c['r2_s']}  unsup {p['r2_u']:.4f} {c['r2_u']}")
-    print(f"Δ Top1_dom CI {c['d_top1']}  p = {out['p_two_sided']['d_top1']:.2e}")
-    print(f"Δ MAE (u−s)  CI {c['d_mae']}   p = {out['p_two_sided']['d_mae']:.2e}")
-    print(f"Δ R²         CI {c['d_r2']}   p = {out['p_two_sided']['d_r2']:.2e}")
+    print(f"Δ Top1_dom CI {c['delta_top1_dom_sup_minus_unsup']}  p = {out['p_two_sided']['delta_top1_dom_sup_minus_unsup']:.2e}")
+    print(f"Δ MAE (s−u)  CI {c['delta_mae_sup_minus_unsup']}   p = {out['p_two_sided']['delta_mae_sup_minus_unsup']:.2e}")
+    print(f"Δ R²         CI {c['delta_r2_sup_minus_unsup']}   p = {out['p_two_sided']['delta_r2_sup_minus_unsup']:.2e}")
 
     with open("bootstrap_ci_results.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
-    print("\n写  bootstrap_ci_results.json")
+    print("\nWrote bootstrap_ci_results.json")
 
 
 if __name__ == "__main__":

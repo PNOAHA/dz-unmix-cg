@@ -23,7 +23,7 @@ plt.rcParams.update({
     "ps.fonttype": 42,
     "pdf.fonttype": 42,
     # svg.fonttype='none' → text stays as editable <text> SVG elements
-    # for Illustrator handoff (校级课题 phase_n technique).
+    # for Illustrator handoff.
     "svg.fonttype": "none",
 })
 
@@ -74,7 +74,7 @@ def draw_layer_envelope(y, h, color, light_color, header):
     )
 
 
-def draw_simple_subbox(x, y, w, h, text, edge_color, fontsize=8.5):
+def draw_simple_subbox(x, y, w, h, text, edge_color, fontsize=7.8):
     ax.add_patch(patches.Rectangle(
         (x, y), w, h,
         linewidth=0.7, edgecolor=edge_color, facecolor="white",
@@ -98,9 +98,9 @@ l1_inner_w = LAYER_W - 2 * l1_pad
 sub_w_l1 = (l1_inner_w - 2 * 2) / 3
 sub_h_l1 = L1_h - 4 - 4
 sub_y_l1 = L1_y + 2
-# R1 revision: Layer 1 换为本文实际数据基座(原为早期草稿的 facies/FAIR 内容)
+# Layer 1: data sources used in this study.
 for i, text in enumerate([
-    "Detrital-zircon\nage data\n(100–300 grains\nper sample)",
+    "Detrital-zircon ages\n(100–300 grains\nper sample)",
     "Common age grid\n+ KDE representation\n(bandwidth 8–20 Ma)",
     "Endmember matrix H\nfrom geological\ncontext (K = 3)",
 ]):
@@ -110,7 +110,7 @@ for i, text in enumerate([
 # ============ Layer 2 ============
 draw_layer_envelope(
     L2_y, L2_h, OKABE["green"], OKABE_LIGHT["green"],
-    "  LAYER 2   Methods (technical core; Eqs. 1 to 6)",
+    "  LAYER 2   Methods (Eqs. 1–6)",
 )
 l2_pad_x = 3
 l2_inner_w = LAYER_W - 2 * l2_pad_x
@@ -119,45 +119,48 @@ header_h_l2 = 4
 inner_h_l2 = L2_h - header_h_l2 - 2 * 2 - 3
 sub_h_l2 = inner_h_l2 / 2
 
-# R1 revision: 四框对齐稿件 Eq.1-6(原 "6.1-6.4" 编号与 physics-informed surrogate/
-# uncertainty-aware 幽灵公式均为早期草稿残留, 正文并无对应内容 — X2)
-texts_l2 = [
-    # top row
-    [
-        ("Forward operator",
-         r"$d = wH + \varepsilon$",
-         "Eq. (1)"),
-        ("Grain-level likelihood",
-         r"$p(a\,|\,w) = \sum_k w_k\, h_k(a)$",
-         "Eq. (2)"),
-    ],
-    # bottom row
-    [
-        ("Physical constraints",
-         r"$w_k \geq 0,\;\; \sum_k w_k = 1$",
-         "Eq. (3)"),
-        ("Dirichlet MAP inversion",
-         r"$p(w\,|\,x) \propto p(x\,|\,w)\,p(w)$",
-         "Eqs. (4)–(6)"),
-    ],
-]
-for row_i, row in enumerate(texts_l2):
-    # top row visually higher: row_i=0 → upper position
-    y = L2_y + 2 + (1 - row_i) * (sub_h_l2 + 3)
-    for col_i, (label, math, eq) in enumerate(row):
-        x = LAYER_LEFT + l2_pad_x + col_i * (sub_w_l2 + 3)
-        ax.add_patch(patches.Rectangle(
-            (x, y), sub_w_l2, sub_h_l2,
-            linewidth=0.7, edgecolor=OKABE["green"], facecolor="white",
-        ))
-        cx = x + sub_w_l2 / 2
-        ax.text(cx, y + sub_h_l2 * 0.80, label,
-                ha="center", va="center", fontsize=9, fontweight="bold")
-        ax.text(cx, y + sub_h_l2 * 0.50, math,
-                ha="center", va="center", fontsize=10)
-        ax.text(cx, y + sub_h_l2 * 0.18, eq,
-                ha="center", va="center", fontsize=8, style="italic",
-                color="dimgrey")
+# Left: the KDE-KL point-estimation chain. Right: the grain-level likelihood,
+# used only by the separate MCMC analysis (dashed box), not by KL-EM.
+gap = 3
+left_w = l2_inner_w * 0.64
+right_w = l2_inner_w - left_w - gap
+x0 = LAYER_LEFT + l2_pad_x
+row_top_y = L2_y + 2 + sub_h_l2 + 3
+row_bot_y = L2_y + 2
+half_w = (left_w - gap) / 2
+
+def method_box(x, y, w, h, label, math, eq, edge, ls="-"):
+    ax.add_patch(patches.Rectangle((x, y), w, h, linewidth=0.8, linestyle=ls,
+                                   edgecolor=edge, facecolor="white"))
+    cx = x + w / 2
+    ax.text(cx, y + h * 0.80, label, ha="center", va="center", fontsize=8.5, fontweight="bold")
+    ax.text(cx, y + h * 0.50, math, ha="center", va="center", fontsize=9.5)
+    ax.text(cx, y + h * 0.18, eq, ha="center", va="center", fontsize=7.5, style="italic", color="dimgrey")
+
+method_box(x0, row_top_y, half_w, sub_h_l2, "Forward operator",
+           r"$d = wH + \varepsilon$", "Eq. (1)", OKABE["green"])
+method_box(x0 + half_w + gap, row_top_y, half_w, sub_h_l2, "Simplex constraints",
+           r"$w_k \geq 0,\; \sum_k w_k = 1$", "Eq. (3)", OKABE["green"])
+method_box(x0, row_bot_y, left_w, sub_h_l2, "KDE-KL point estimation (KL-EM)",
+           r"$\min_w\, D_{\mathrm{KL}}(\tilde{x}\,\|\,w\tilde{H})$", "Eqs. (4)–(6)", OKABE["green"])
+for xa in (x0 + half_w / 2, x0 + half_w + gap + half_w / 2):
+    ax.add_patch(FancyArrowPatch((xa, row_top_y - 0.2), (xa, row_bot_y + sub_h_l2 + 0.2),
+                                 arrowstyle="-|>", color="#1A1A1A", linewidth=1.0, mutation_scale=10))
+
+xr = x0 + left_w + gap
+hr = 2 * sub_h_l2 + 3
+ax.add_patch(patches.Rectangle((xr, row_bot_y), right_w, hr, linewidth=1.0, linestyle=(0, (4, 2)),
+                               edgecolor="#0072B2", facecolor="white"))
+cx = xr + right_w / 2
+ax.text(cx, row_bot_y + hr * 0.90, "Separate analysis", ha="center", va="center",
+        fontsize=8.5, fontweight="bold", color="#0072B2")
+ax.text(cx, row_bot_y + hr * 0.76, "Grain-level likelihood", ha="center", va="center", fontsize=8.5, fontweight="bold")
+ax.text(cx, row_bot_y + hr * 0.60, r"$p(a\,|\,w) = \sum_k w_k\, h_k(a)$", ha="center", va="center", fontsize=9)
+ax.text(cx, row_bot_y + hr * 0.48, "Eq. (2)", ha="center", va="center", fontsize=7.5, style="italic", color="dimgrey")
+ax.add_patch(FancyArrowPatch((cx, row_bot_y + hr * 0.42), (cx, row_bot_y + hr * 0.30),
+                             arrowstyle="-|>", color="#0072B2", linewidth=1.0, mutation_scale=10))
+ax.text(cx, row_bot_y + hr * 0.18, "MCMC posterior\n" + r"($\alpha_{\mathrm{post}}=1$; Section 6.4)",
+        ha="center", va="center", fontsize=8, linespacing=1.3)
 
 # ============ Layer 3 ============
 draw_layer_envelope(
@@ -169,11 +172,11 @@ l3_inner_w = LAYER_W - 2 * l3_pad
 sub_w_l3 = (l3_inner_w - 2 * 2) / 3
 sub_h_l3 = L3_h - 4 - 4
 sub_y_l3 = L3_y + 2
-# R1 revision: Layer 3 对齐稿件实际验证内容(Sect. 4/5/6)
+# Layer 3: benchmark, sensitivity, and case-study evaluation.
 for i, text in enumerate([
-    "Cross-validated\nsynthetic benchmarks\n(Sect. 4)",
-    "75-configuration\nsensitivity scan\n(Sect. 5)",
-    "Literature-calibrated\nK1 scenarios + MCMC\ncheck (Sect. 6)",
+    "Synthetic benchmarks\n+ supervised baselines\n",
+    "75-configuration\nsensitivity scan\n",
+    "Literature-motivated\nscenarios; separate\nMCMC analysis",
 ]):
     x = LAYER_LEFT + l3_pad + i * (sub_w_l3 + 2)
     draw_simple_subbox(x, sub_y_l3, sub_w_l3, sub_h_l3, text, OKABE["orange"])
